@@ -1,0 +1,14 @@
+$ docker run --rm --network none routed-harness/pi:1.8.0 --version
+1.8.0
+exit=0
+$ docker run --rm --network none routed-harness/pi:1.8.0 -p 'say hi'
+Warning: No models available. Use /login to log into a provider via OAuth or API key. See:
+  /usr/local/lib/node_modules/@earendil-works/pi-coding-agent/docs/providers.md
+  /usr/local/lib/node_modules/@earendil-works/pi-coding-agent/docs/models.md
+No API key found for the selected model.
+
+Use /login to log into a provider via OAuth or API key. See:
+  /usr/local/lib/node_modules/@earendil-works/pi-coding-agent/docs/providers.md
+  /usr/local/lib/node_modules/@earendil-works/pi-coding-agent/docs/models.md
+exit=1
+image_id=sha256:ed491ce1f3b0b52fcf89a9a198d56a9f83cc1535da01b335d2f2630f128bc81d

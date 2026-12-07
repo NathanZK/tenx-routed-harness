@@ -1,0 +1,8 @@
+checked 2026-12-07T21:24Z
+tasks: 111, identical to leaderboard window ids
+created: 2026-05-15 to 2026-06-15
+repositories: 65
+languages: {'java': 21, 'go': 21, 'python': 20, 'typescript': 24, 'rust': 25}
+images found, digest matches: 111
+architectures: {'amd64': 111}
+compressed GB: min 0.33, median 0.95, max 5.54, sum 124.3

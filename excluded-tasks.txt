@@ -1,0 +1,9 @@
+# Used for environment checks. Never put these in the tuning set.
+
+# Older window. Also excluded from the held-out set.
+swe-rebench/tobymao__sqlglot-4661
+
+# Held-out window (15 May - 1 July 2026): oracle, nop and Pi install only, no model saw it.
+# The autograder draws the held-out set, so we cannot keep it out of the draw.
+# If it is drawn, say so in KNOWN_GAPS.md.
+ibragim-badertdinov/nesquena__hermes-webui-3069

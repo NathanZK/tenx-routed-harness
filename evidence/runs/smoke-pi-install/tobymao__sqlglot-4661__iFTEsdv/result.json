@@ -1,0 +1,111 @@
+{
+    "schema_version": 1,
+    "id": "33e00074-6f08-4e30-8430-ff8cd0bdfa24",
+    "task_name": "swe-rebench/tobymao__sqlglot-4661",
+    "trial_name": "tobymao__sqlglot-4661__iFTEsdv",
+    "trial_uri": "file://<ROOT>/jobs/smoke-pi-install/tobymao__sqlglot-4661__iFTEsdv",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "tobymao__sqlglot-4661",
+        "ref": "sha256:53faf15f8826ee02287b89e724f96390e0d6d9179156b0fbf74dd2928bb44cb6"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "608f0cd617d5bdad8bc245de5a3d0b5559bfdc031a8c83368b116a58ded589d3",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/tobymao__sqlglot-4661",
+            "ref": "sha256:53faf15f8826ee02287b89e724f96390e0d6d9179156b0fbf74dd2928bb44cb6",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "tobymao__sqlglot-4661__iFTEsdv",
+        "trials_dir": "jobs/smoke-pi-install",
+        "install_only": true,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": null,
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": true
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "a18451e0-d3b9-4f0b-a92d-c3e8bb04e7c2",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": null
+    },
+    "agent_result": null,
+    "verifier_result": null,
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-07T21:07:16.712775Z",
+    "finished_at": "2026-12-07T21:08:50.807845Z",
+    "environment_setup": {
+        "started_at": "2026-12-07T21:07:16.742637Z",
+        "finished_at": "2026-12-07T21:07:18.741752Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-07T21:07:18.741861Z",
+        "finished_at": "2026-12-07T21:08:46.923092Z"
+    },
+    "agent_execution": null,
+    "verifier": null,
+    "step_results": null,
+    "reward_valid": false
+}

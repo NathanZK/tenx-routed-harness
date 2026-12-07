@@ -1,0 +1,8 @@
+#!/bin/sh
+# Pinned Harbor with a clean environment: no host API keys, ~/.pi, ~/.harbor or Docker logins.
+root=$(cd "$(dirname "$0")/.." && pwd)
+mkdir -p "$root/.home" "$root/.docker-config"
+[ -f "$root/.docker-config/config.json" ] || printf '{"cliPluginsExtraDirs":["%s/.docker/cli-plugins"]}\n' "$HOME" > "$root/.docker-config/config.json"
+cd "$root" && exec env -i PATH="/usr/local/bin:/usr/bin:/bin" HOME="$root/.home" TERM="${TERM:-dumb}" LANG=en_US.UTF-8 HARBOR_TELEMETRY=0 \
+  DOCKER_CONFIG="$root/.docker-config" DOCKER_HOST="unix://$HOME/.docker/run/docker.sock" \
+  "$root/.venv/bin/harbor" "$@"

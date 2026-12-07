@@ -1,0 +1,30 @@
+{
+    "schema_version": 1,
+    "id": "701758fc-b83d-4a0f-b28f-89ba2129c9f8",
+    "started_at": "2026-12-08T00:26:42.658060",
+    "updated_at": "2026-12-08T00:28:42.270992",
+    "finished_at": "2026-12-08T00:28:42.270992",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__ibragim-badertdinov/swe-rebench-07-2026": {
+                "n_trials": 0,
+                "n_errors": 0,
+                "metrics": [],
+                "pass_at_k": {},
+                "reward_stats": {},
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}
