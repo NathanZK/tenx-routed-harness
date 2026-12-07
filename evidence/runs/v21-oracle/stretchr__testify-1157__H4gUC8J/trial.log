@@ -1,0 +1,2 @@
+Skipping image OS validation for docker.io/swerebenchv2/stretchr-testify:1157-7bcf74e@sha256:c1c52b9be9cabb11c516a7635745d77eaa778f26bb70bf57be0fb63b5db03ccb: docker inspect returned 1
+Collecting main service artifacts

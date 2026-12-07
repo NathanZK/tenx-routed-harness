@@ -1,6 +1,7 @@
 # TRP2 "The Routed Harness": environment
 
-Set up and checked on 2026-12-07/08. No router code, no provider key, no model calls, no paid services.
+Set up and checked on 2026-12-07/08. See also `DATASET_COMPATIBILITY.md`, `NETWORK_POLICY.md` and
+`TUNING_DATASET_ANALYSIS.md`. No router code, no provider key, no model calls, no paid services.
 No tuning or held-out tasks have been selected.
 
 ## Status
@@ -12,14 +13,16 @@ No tuning or held-out tasks have been selected.
 | Docker Desktop 29.8.1 | image pull, build, run | |
 | Harbor 0.28.0 evaluator | `oracle` = 1.0 and `nop` = 0.0 on one older task and one July-window task | the other tasks; non-Python tasks; concurrency |
 | Pi 1.8.0, local image | prints version; exits 1 without a key | any model call |
-| Pi 1.8.0 install by Harbor | older task image; July task image **only with `--ae XDG_CONFIG_HOME=`** | **Pi has never worked on a task** |
+| Pi 1.8.0 install by Harbor | older task image; July task image **only with `--ae XDG_CONFIG_HOME=`** | **Pi has never worked on a task with a real model** |
 | July 2026 dataset | 111 IDs match the leaderboard window; 111 images exist with matching digests | 110 tasks never run |
+| Pi tools through Harbor, scripted stub (no model) | read, edit, run tests, graded result, trajectory | model behaviour, real provider APIs, caching, cost |
+| Fresh clone on the same Mac | locked install, uncached Pi build, `oracle`, dataset check | a new machine |
 | Model providers, mid-run model change, plugin loading | | not configured, not tested |
 
 ## Prerequisites
 
 Hardware used: Apple M4 (arm64), 10 cores, 16 GB RAM, macOS 27.2.1.
-Software: Docker Desktop (running; 7.7 GiB and 10 CPUs allocated, unchanged; the brief needs 4 GB),
+Software: Docker Desktop for Mac (`bin/harbor` expects its socket and CLI plugins under `~/.docker`; running; 7.7 GiB and 10 CPUs allocated, unchanged; the brief needs 4 GB),
 Rosetta (present), uv 0.12.6, git. Host Node and Python are not used by this setup.
 
 ## Versions and how they were installed
@@ -107,11 +110,10 @@ bin/harbor run -d ibragim-badertdinov/swe-rebench-07-2026@2026-07-r4 -i '*<task>
    (`/workspace/.config`) but Harbor looks in `~/.nvm`. `--ae XDG_CONFIG_HOME=` fixed the install. Whether
    the override also behaves during a real agent run is untested. A setup failure shows as an exception,
    not a test failure; check for exceptions before counting a result.
-2. **The agent has public network access** (`network_mode = "public"`), and the tasks are public GitHub pull
-   requests, so an agent could look up the fix. Check traces, or decide on a network restriction.
+2. **The agent has public network access** as published; see `NETWORK_POLICY.md`.
 3. **Language mismatch.** The leaderboard's windows up to April 2026 are Python only; the held-out window is
    about 80% not Python. A tuning set from older Harbor leaderboard tasks cannot cover Go, Java, Rust or
-   TypeScript.
+   TypeScript. See `TUNING_DATASET_ANALYSIS.md`.
 4. **The package changes.** `r4` (November 2026) rebuilt images to remove traces of hidden tests. Pin the
    revision. Per its changelog, three tasks need network during verification: `ubugeeei-prod__vize-1508`,
    `livekit__agents-5944`, `mvanhorn__cli-printing-press-2002`; some images are offline-mode, so an agent
@@ -141,6 +143,49 @@ bin/harbor run -d ibragim-badertdinov/swe-rebench-07-2026@2026-07-r4 -i '*<task>
 `evidence/` is committed with local paths replaced by `<ROOT>` and `<HOME>`. Full originals stay in `jobs/`
 (git-ignored, this machine only). July test logs are not committed.
 
+## Pi execution
+
+**Real model: blocked.** No free API access is configured: no `.env` exists, no local model server is
+installed, and personal credentials on the machine were deliberately not used. No account was created and
+no paid or free model was called.
+
+**Plumbing check with a stand-in (not a model).** `scripts/stub_model.py` serves fixed tool calls on
+127.0.0.1. Provider `openai` (custom endpoint), model name `scripted-stub`, task
+`nesquena__hermes-webui-3069`:
+
+```bash
+.venv/bin/python scripts/stub_model.py 8765
+```
+
+In a second terminal:
+
+```bash
+bin/harbor run -d ibragim-badertdinov/swe-rebench-07-2026@2026-07-r4 -i '*nesquena__hermes-webui-3069' -a pi -m openai/scripted-stub --ak version=1.8.0 --ak model_api=openai-completions --ae XDG_CONFIG_HOME= --ae OPENAI_API_KEY=stub-not-a-secret --base-url http://host.docker.internal:8765/v1 --api-key-name OPENAI_API_KEY -n 1 -o jobs -y
+```
+
+Outcome (`evidence/runs/stub-july-public/`): Pi listed the repository, read and edited `api/models.py`,
+ran 8 tests (passed), probed the network, and stopped. No exception. Reward 0.0, as expected since nothing
+was fixed. Token counts in that run are invented by the stub.
+
+**To unblock:** create a free-tier key yourself, put it in `.env`, and add `--env-file .env` with the
+provider's `-m provider/model`. Free tiers are small (the brief cites 50 requests a day for one gateway),
+which may not finish a task. This is untested.
+
+## Reproducing from a fresh clone
+
+Checked once, from commit `911da8c`, on the same Mac: `uv sync --locked` (about 5 minutes), `docker build
+--no-cache`, `oracle` on the smoke task (1.0), and `scripts/verify_dataset.py` all succeeded. Docker's
+image cache was warm, so downloads of task images were not repeated.
+
+A new machine first needs Docker Desktop, [uv](https://docs.astral.sh/uv/getting-started/installation/)
+(it fetches Python 3.13), git, and on Apple Silicon Rosetta. Not covered by the clone:
+
+- Linux or another Docker engine: edit the socket and plugin paths in `bin/harbor`.
+- Not pinned: uv, the Python patch release, `apt` and npm transitive packages in `pi/Dockerfile`, Node 22
+  and nvm's script in trials, and `latest` dataset references in the smoke commands.
+- `jobs/` (full outputs) and downloaded tasks are not in Git.
+- `.env` must be created by hand.
+
 ## Disk
 
 Task images are **amd64 only** (no arm64 build), so they run under emulation.
@@ -163,10 +208,13 @@ Reclaim options (**none run**; each needs approval):
 | Remove the unused `chessprobe*` / `chess-probe` images | about 1 GB | yours; check they can be rebuilt first |
 | Volume `chessecho_postgres_data` | 48 MB | **database data; keep** |
 
+Left on this machine by the checks (nothing was deleted or pruned): the `routed-harness/pi:fresh-check`
+image, Harbor's egress-control sidecar image, more build cache, and task copies under `.home/net/`.
+
 ## Outstanding issues
 
-1. **No model access.** Pi has not run a task. Needs a provider key you create and put in `.env`.
-2. Autograder's dataset and revision not confirmed; see the concerns above.
+1. **No model access.** See Pi execution above.
+2. Autograder's dataset and revision not confirmed; see `DATASET_COMPATIBILITY.md`.
 3. **Mid-run model change** (a Monday item in the brief) is untested and needs model access.
 4. Harbor defaults to 4 concurrent trials. With 8 GB per task and 7.7 GiB in Docker, use `-n 1`.
 5. Harbor printed `fatal: bad revision 'HEAD'` while this repository had no commits. Verdicts were

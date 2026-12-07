@@ -1,0 +1,4 @@
+test_cmd exit code: 1
+parser=parse_log_gotest parsed={'FAILED': 18, 'PASSED': 449, 'SKIPPED': 2, 'ERROR': 0}
+F2P 0/1 P2P 449/449
+UNRESOLVED

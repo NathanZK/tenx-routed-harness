@@ -1,0 +1,26 @@
+{
+  "fail_to_pass": {
+    "tests/dialects/test_presto.py::TestPresto::test_presto": "FAILED"
+  },
+  "pass_to_pass": {
+    "tests/dialects/test_presto.py::TestPresto::test_analyze": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_cast": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_ddl": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_encode_decode": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_hex_unhex": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_interval_plural_to_singular": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_json": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_json_vs_row_extract": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_match_recognize": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_quotes": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_regex": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_signum": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_time": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_to_char": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_unicode_string": "PASSED",
+    "tests/dialects/test_presto.py::TestPresto::test_unnest": "PASSED"
+  },
+  "fail_to_pass_ok": false,
+  "pass_to_pass_ok": true,
+  "resolved": false
+}

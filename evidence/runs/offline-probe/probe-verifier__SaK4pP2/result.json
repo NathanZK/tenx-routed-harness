@@ -1,0 +1,125 @@
+{
+    "schema_version": 1,
+    "id": "703a912c-82ee-48d2-9f5e-0c5099864486",
+    "task_name": "swe-rebench/tobymao__sqlglot-4661",
+    "trial_name": "probe-verifier__SaK4pP2",
+    "trial_uri": "file://<ROOT>/jobs/offline-probe/probe-verifier__SaK4pP2",
+    "task_id": {
+        "path": ".home/net/probe-verifier"
+    },
+    "source": null,
+    "task_checksum": "3dc0a4a44d13d2606c5fd0e1b10e7c1e8a46794e33f86d6e6d016fe64d2f4183",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": ".home/net/probe-verifier",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "probe-verifier__SaK4pP2",
+        "trials_dir": "jobs/offline-probe",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "nop",
+            "import_path": null,
+            "model_name": null,
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "d778eb14-6795-4f4d-a9ad-87107921e9c9",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model_info": null
+    },
+    "agent_result": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null,
+        "model_usage": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-07T21:38:36.838322Z",
+    "finished_at": "2026-12-07T21:38:47.418923Z",
+    "environment_setup": {
+        "started_at": "2026-12-07T21:38:36.916462Z",
+        "finished_at": "2026-12-07T21:38:40.081883Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-07T21:38:40.081942Z",
+        "finished_at": "2026-12-07T21:38:40.081988Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-07T21:38:40.082076Z",
+        "finished_at": "2026-12-07T21:38:40.085957Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-07T21:38:40.284657Z",
+        "finished_at": "2026-12-07T21:38:44.100137Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

@@ -7,3 +7,9 @@ swe-rebench/tobymao__sqlglot-4661
 # The autograder draws the held-out set, so we cannot keep it out of the draw.
 # If it is drawn, say so in KNOWN_GAPS.md.
 ibragim-badertdinov/nesquena__hermes-webui-3069
+
+# SWE-rebench V2.1, used for an evaluator and install check.
+ibragim-badertdinov/stretchr__testify-1157
+
+# Not a task we ran: never use this package, it holds a copy of a July task.
+ibragim-badertdinov/hard12

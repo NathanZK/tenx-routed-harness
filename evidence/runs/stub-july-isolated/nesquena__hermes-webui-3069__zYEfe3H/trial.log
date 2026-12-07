@@ -1,0 +1,23 @@
+Building Docker image harbor-prebuilt:harbor-docker-egress-control-sidecar--e9f39ce1643ee690 from <ROOT>/.venv/lib/python3.13/site-packages/harbor/environments/docker/harbor-docker-egress-control-sidecar using <ROOT>/.venv/lib/python3.13/site-packages/harbor/environments/docker/harbor-docker-egress-control-sidecar/Dockerfile at 2026-12-07 21:35:24.178357+00:00
+Skipping image OS validation for hb__bce570b35f23efad1fe4067c0a61997b: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Agent 'pi' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.
+Running command: mkdir -p /tmp/harbor-pi-agent && chmod 700 /tmp/harbor-pi-agent
+Command outputs captured
+Running command: chmod 600 /tmp/harbor-pi-agent/models.json
+Command outputs captured
+Running command: pi_instruction_bd44ada85f5d4662982e7a17669b888b="$PI_INSTRUCTION_BD44ADA85F5D4662982E7A17669B888B"; unset PI_INSTRUCTION_BD44ADA85F5D4662982E7A17669B888B; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_bd44ada85f5d4662982e7a17669b888b" | PI_CODING_AGENT_DIR=/tmp/harbor-pi-agent pi --print --mode json --session-dir /logs/agent/pi/sessions --provider harbor-endpoint --model scripted-stub 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to jobs/stub-july-isolated/nesquena__hermes-webui-3069__zYEfe3H/agent/trajectory.json
+Collecting main service artifacts

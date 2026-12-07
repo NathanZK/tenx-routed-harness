@@ -1,0 +1,114 @@
+{
+    "schema_version": 1,
+    "id": "d86311c9-822a-4106-ab11-4a57538fe429",
+    "task_name": "ibragim-badertdinov/stretchr__testify-1157",
+    "trial_name": "stretchr__testify-1157__PwEZ3QU",
+    "trial_uri": "file://<ROOT>/jobs/v21-pi-install/stretchr__testify-1157__PwEZ3QU",
+    "task_id": {
+        "org": "ibragim-badertdinov",
+        "name": "stretchr__testify-1157",
+        "ref": "latest"
+    },
+    "source": null,
+    "task_checksum": "e53ebe611bf49a0df2e5830c352131c63bd8b7d435ca258c8327b9757df56265",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "ibragim-badertdinov/stretchr__testify-1157",
+            "ref": "latest",
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "stretchr__testify-1157__PwEZ3QU",
+        "trials_dir": "jobs/v21-pi-install",
+        "install_only": true,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": null,
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "env": {
+                "XDG_CONFIG_HOME": ""
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": true
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "fbd59489-f158-47c5-91f7-bcb68c11fcf1",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": null
+    },
+    "agent_result": null,
+    "verifier_result": null,
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-07T22:14:19.513243Z",
+    "finished_at": "2026-12-07T22:16:39.104608Z",
+    "environment_setup": {
+        "started_at": "2026-12-07T22:14:19.603751Z",
+        "finished_at": "2026-12-07T22:14:20.626821Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-07T22:14:20.626881Z",
+        "finished_at": "2026-12-07T22:16:35.405442Z"
+    },
+    "agent_execution": null,
+    "verifier": null,
+    "step_results": null,
+    "reward_valid": false
+}

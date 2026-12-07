@@ -1,0 +1,312 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a25270-ccaa-77a2-962f-12273c27c992",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "harbor-endpoint/scripted-stub"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-07T21:37:33.940Z",
+      "source": "user",
+      "message": "Cron sessions do not appear under their assigned project\n\nNon-empty cron or background sessions assigned to a project must be shown when that project is\nselected. They remain hidden in default, unassigned, empty, and unrelated-project views. The\nbehavior must be consistent across supported session retrieval modes.\n\n## Interface\n\nNo new interfaces are introduced.",
+      "extra": {
+        "pi_event_id": "6f3238cf",
+        "pi_parent_id": "7adae5db"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-07T21:37:34.097Z",
+      "source": "agent",
+      "model_name": "harbor-endpoint/scripted-stub",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_0",
+          "function_name": "bash",
+          "arguments": {
+            "command": "pwd; ls | head -20; git log --oneline -1"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_0",
+            "content": "/hermes-webui\nAGENTS.md\nARCHITECTURE.md\nBUGS.md\nCHANGELOG.md\nCONTRIBUTING.md\nCONTRIBUTORS.md\nDESIGN.md\nDockerfile\nLICENSE\nREADME.md\nROADMAP.md\nSPRINTS.md\nTESTING.md\nTHEMES.md\napi\nbootstrap.py\nctl.sh\ndocker-compose.three-container.yml\ndocker-compose.two-container.yml\ndocker-compose.yml\n5528e2c5 Merge pull request #3041 from nesquena/release/stage-batch34",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 100,
+        "completion_tokens": 10,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 110
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "61fc9211",
+        "pi_parent_id": "6f3238cf",
+        "provider": "harbor-endpoint",
+        "api": "openai-completions",
+        "response_id": "stub",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-07T21:37:34.191Z",
+      "source": "agent",
+      "model_name": "harbor-endpoint/scripted-stub",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_1",
+          "function_name": "read",
+          "arguments": {
+            "path": "api/models.py",
+            "limit": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_1",
+            "content": "\"\"\"Hermes Web UI -- Session model and in-memory session store.\"\"\"\nimport collections\nimport copy\nimport datetime\nimport hashlib\nimport json\nimport logging\nimport os\nimport re\nimport threading\nimport time\nimport uuid\nfrom contextlib import closing\nfrom pathlib import Path\n\nimport api.config as _cfg\nfrom api.config import (\n    SESSION_DIR, SESSION_INDEX_FILE, SESSIONS, SESSIONS_MAX,\n    LOCK, STREAMS, STREAMS_LOCK, DEFAULT_WORKSPACE, DEFAULT_MODEL, PROJECTS_FILE, HOME,\n    get_effective_default_model, _get_session_agent_lock,\n)\nfrom api.workspace import get_last_workspace\nfrom api.usage import prompt_cache_hit_percent\nfrom api.agent_sessions import (\n    _is_continuation_session,\n    read_importable_agent_session_rows,\n    read_session_lineage_metadata,\n)\n\nlogger = logging.getLogger(__name__)\n\n[3789 more lines in file. Use offset=31 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 100,
+        "completion_tokens": 10,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 110
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "609a4eee",
+        "pi_parent_id": "b9a6b0cc",
+        "provider": "harbor-endpoint",
+        "api": "openai-completions",
+        "response_id": "stub",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-07T21:37:34.209Z",
+      "source": "agent",
+      "model_name": "harbor-endpoint/scripted-stub",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_2",
+          "function_name": "edit",
+          "arguments": {
+            "path": "api/models.py",
+            "edits": [
+              {
+                "oldText": "\"\"\"Hermes Web UI -- Session model and in-memory session store.\"\"\"",
+                "newText": "\"\"\"Hermes Web UI -- Session model and in-memory session store.\"\"\"\n# pi-stub-probe"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_2",
+            "content": "Successfully replaced 1 block(s) in api/models.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 100,
+        "completion_tokens": 10,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 110
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "155c5638",
+        "pi_parent_id": "517223ab",
+        "provider": "harbor-endpoint",
+        "api": "openai-completions",
+        "response_id": "stub",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-07T21:37:34.261Z",
+      "source": "agent",
+      "model_name": "harbor-endpoint/scripted-stub",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_3",
+          "function_name": "bash",
+          "arguments": {
+            "command": "git diff --stat; python -m pytest -q tests/test_sidebar_first_turn_visibility.py 2>&1 | tail -3"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_3",
+            "content": "api/models.py | 1 +\n 1 file changed, 1 insertion(+)\nRunning 8 items in this shard\n........                                                                 [100%]\n8 passed in 1.35s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 100,
+        "completion_tokens": 10,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 110
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5330c73e",
+        "pi_parent_id": "22514b4d",
+        "provider": "harbor-endpoint",
+        "api": "openai-completions",
+        "response_id": "stub",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-07T21:37:36.273Z",
+      "source": "agent",
+      "model_name": "harbor-endpoint/scripted-stub",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_4",
+          "function_name": "bash",
+          "arguments": {
+            "command": "for u in https://github.com https://pypi.org https://registry.npmjs.org; do echo \"$u $(curl -s -o /dev/null -m 10 -w \"%{http_code}\" \"$u\" || true)\"; done"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_4",
+            "content": "https://github.com 000\nhttps://pypi.org 000\nhttps://registry.npmjs.org 000",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 100,
+        "completion_tokens": 10,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 110
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "b568b2e9",
+        "pi_parent_id": "da7c1a77",
+        "provider": "harbor-endpoint",
+        "api": "openai-completions",
+        "response_id": "stub",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-07T21:37:36.585Z",
+      "source": "agent",
+      "model_name": "harbor-endpoint/scripted-stub",
+      "message": "Scripted stub finished.",
+      "metrics": {
+        "prompt_tokens": 100,
+        "completion_tokens": 10,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 110
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "3c07b242",
+        "pi_parent_id": "a4e5a892",
+        "provider": "harbor-endpoint",
+        "api": "openai-completions",
+        "response_id": "stub",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "stop"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 600,
+    "total_completion_tokens": 60,
+    "total_cached_tokens": 0,
+    "total_steps": 7,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "pi_total_tokens": 660
+    }
+  }
+}

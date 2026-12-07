@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "id": "b7461925-917d-4034-8ed7-a95714ef87cb",
+    "started_at": "2026-12-08T00:35:16.819713",
+    "updated_at": "2026-12-08T00:37:45.206140",
+    "finished_at": "2026-12-08T00:37:45.206140",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__scripted-stub__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "nesquena__hermes-webui-3069__zYEfe3H"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 600,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 60,
+        "cost_usd": null
+    }
+}

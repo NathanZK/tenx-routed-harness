@@ -1,0 +1,144 @@
+{
+    "schema_version": 1,
+    "id": "1fbd2363-909b-4fcc-a2d3-b99b6bd69461",
+    "task_name": "ibragim-badertdinov/nesquena__hermes-webui-3069",
+    "trial_name": "nesquena__hermes-webui-3069__XTaAT8H",
+    "trial_uri": "file://<ROOT>/jobs/stub-july-public/nesquena__hermes-webui-3069__XTaAT8H",
+    "task_id": {
+        "org": "ibragim-badertdinov",
+        "name": "nesquena__hermes-webui-3069",
+        "ref": "sha256:639fe4e9f805436c4c0c81c412651172493966a9e2f73bdd58915a54a35f915c"
+    },
+    "source": "ibragim-badertdinov/swe-rebench-07-2026",
+    "task_checksum": "935521f5ff0963d4e25005cab609dc8811bf7fff7c2c1257b61f39a1d7d4acd4",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "ibragim-badertdinov/nesquena__hermes-webui-3069",
+            "ref": "sha256:639fe4e9f805436c4c0c81c412651172493966a9e2f73bdd58915a54a35f915c",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "ibragim-badertdinov/swe-rebench-07-2026"
+        },
+        "trial_name": "nesquena__hermes-webui-3069__XTaAT8H",
+        "trials_dir": "jobs/stub-july-public",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "openai/scripted-stub",
+            "base_url": "http://host.docker.internal:8765/v1",
+            "model_api_key_name": "OPENAI_API_KEY",
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0",
+                "model_api": "openai-completions"
+            },
+            "env": {
+                "XDG_CONFIG_HOME": "",
+                "OPENAI_API_KEY": "stub****ret"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "06ebff8b-7706-480a-82d0-c611b2ba7b6c",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "scripted-stub",
+            "provider": "openai"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 600,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 60,
+        "cost_usd": null,
+        "model_usage": {
+            "harbor-endpoint/scripted-stub": {
+                "n_input_tokens": 600,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 60,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-07T21:32:47.483688Z",
+    "finished_at": "2026-12-07T21:34:57.767267Z",
+    "environment_setup": {
+        "started_at": "2026-12-07T21:32:47.564253Z",
+        "finished_at": "2026-12-07T21:32:49.133951Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-07T21:32:49.134027Z",
+        "finished_at": "2026-12-07T21:34:45.447928Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-07T21:34:45.450582Z",
+        "finished_at": "2026-12-07T21:34:51.714831Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-07T21:34:51.949652Z",
+        "finished_at": "2026-12-07T21:34:54.127014Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

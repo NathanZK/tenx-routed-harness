@@ -1,0 +1,22 @@
+# checked 2026-12-08
+tasks: 32079 newest: 2025-10-31 18:00:44
+created since 2025-01 {'python': 969, 'go': 561, 'ts': 417, 'java': 200, 'rust': 402}
+created since 2025-05 {'python': 309, 'go': 208, 'ts': 93, 'java': 42, 'rust': 105}
+instance ids shared with July set: 0
+July repositories also in V2: 9 of 65
+
+# v2.1-rl coverage: 24 random 2025 tasks per language requested one at a time (found / answered; seed 0)
+python 14/21  go 4/23  ts 8/19  java 6/21  rust 7/24
+# whole-package request (latest, revision 4, content hash): HTTP 500
+
+# swe-rebench.com page data, tasks per month by language (read in a browser, not scripted)
+2025-09 python 49
+2025-10 python 51
+2025-11 python 47
+2025-12 python 48
+2026-01 python 48
+2026-02 python 57
+2026-03 python 46
+2026-04 python 43
+2026-05 python 32, go 16, ts 17, java 13, rust 12
+2026-06 python 9, go 5, ts 7, java 8, rust 13

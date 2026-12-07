@@ -8,9 +8,11 @@ import pathlib, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 for job in map(pathlib.Path, sys.argv[1:]):
-    july = job.name.startswith("july-")
+    july = "july" in job.name
     keep = ["result.json", "lock.json", "job.log", "*/result.json", "*/trial.log",
             "*/verifier/reward.txt", "*/verifier/report.json"]
+    if job.name.startswith("stub-"):
+        keep.append("*/agent/trajectory.json")
     if not july:
         keep.append("*/verifier/test-stdout.txt")
     files = [f for pattern in keep for f in job.glob(pattern)]
