@@ -16,4 +16,4 @@ follow-up. Raw outputs are under `evidence/`. No experiment so far has called a 
 
 Mid-run switch and plugin loading in Harbor (stand-in models, free) · compaction and cache reset ·
 cross-provider tool loop · usage against provider dashboards · switch-cost estimate against reported usage.
-Each is a GitHub issue.
+Tracked in #41 and #54.

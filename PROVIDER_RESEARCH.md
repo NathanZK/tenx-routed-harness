@@ -45,13 +45,9 @@ structured output, **no implicit caching**.
 | Cache usage measurable | paid tier only, **untested** | **no**: no caching declared |
 | Rate limits and errors | limits shown only in AI Studio | 20/min, 50/day (1,000 after $10); retries observable via hooks, **untested** |
 
-## The assignment's price rule (separate question)
+## The assignment's price rule
 
-Two models, two providers, most expensive at least 3× the cheapest per token.
-
-- A free endpoint is not a meaningful zero side of a ratio: every cost and stay-or-switch estimate would be
-  zero. The free Nemotron is for development only.
-- Gemini 3.5 Flash-Lite against **paid** Nemotron 3.5 Super VL (about $0.15 / $0.45 to $0.50 on most
-  upstreams): output ratio about 5×, input ratio about 2×. **It passes on output and fails on input.** Do not
-  rely on it.
-- Candidates that pass on both: `claude-sonnet-5-5` ($2 / $10) against `gpt-6-luna` ($0.10 / $0.50), 20×.
+Two models, two providers, most expensive at least 3× the cheapest per token, judged on **published
+commercial prices**. Free-tier access does not disqualify a model; a model with **no** published price cannot
+be counted. Current candidate: `gemini-4-hydrogen` against Cloudflare `glm-4.7-flash` (25× input, 18.75×
+output), with unproven quotas: [free-tier revision](MODEL_PROVIDER_RESEARCH.md#free-tier-only-revision-8-december).

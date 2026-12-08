@@ -1,95 +1,43 @@
 # Roadmap
 
-Work lives in [issues](https://github.com/NathanZK/tenx-routed-harness/issues) and [milestones](https://github.com/NathanZK/tenx-routed-harness/milestones). Rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+Six issues. Each one's checklist holds the detail. Work them roughly in this order.
 
-## Next action
-
-**#6: inspect Sim Hours authoring, Import & check and Admission.** Every interim file depends on it,
-and Admission is a gate.
-
-## Milestones
-
-| Milestone | Due | Issues |
+| Issue | Outcome | When |
 |---|---|---|
-| [M0 — Project Foundation](https://github.com/NathanZK/tenx-routed-harness/milestone/1) | 08 Dec | 5 |
-| [M1 — Interim: Copperline Failure Investigation](https://github.com/NathanZK/tenx-routed-harness/milestone/2) | 09 Dec | 16 |
-| [M2 — Pi and Provider Research](https://github.com/NathanZK/tenx-routed-harness/milestone/3) | 09 Dec | 8 |
-| [M3 — Execution-Model Integration](https://github.com/NathanZK/tenx-routed-harness/milestone/4) | 10 Dec | 11 |
-| [M4 — Routing Engine and Policy](https://github.com/NathanZK/tenx-routed-harness/milestone/5) | 10 Dec | 11 |
-| [M5 — Cost, Cache and Context](https://github.com/NathanZK/tenx-routed-harness/milestone/6) | 10 Dec | 10 |
-| [M6 — Adaptive Routing and Operations](https://github.com/NathanZK/tenx-routed-harness/milestone/7) | 11 Dec | 13 |
-| [M7 — Evaluation and Final Submission](https://github.com/NathanZK/tenx-routed-harness/milestone/8) | 12 Dec | 28 |
+| [#20](https://github.com/NathanZK/tenx-routed-harness/issues/20) | **Interim:** Copperline world and three admitted incidents | **Wed 9 Dec 21:00 UTC** |
+| [#41](https://github.com/NathanZK/tenx-routed-harness/issues/41) | Plugin loads in Harbor and switches mid-run | Tue–Thu |
+| [#39](https://github.com/NathanZK/tenx-routed-harness/issues/39) | Free-tier model pair | decide by Wed |
+| [#46](https://github.com/NathanZK/tenx-routed-harness/issues/46) | Router: engines, policy, signals, controls | by Thu |
+| [#54](https://github.com/NathanZK/tenx-routed-harness/issues/54) | Cache pricing, context, accounting | by Thu |
+| [#100](https://github.com/NathanZK/tenx-routed-harness/issues/100) | Evaluation and final submission | freeze Fri; **Sat 12 Dec 21:00 UTC** |
 
-## Critical path now (interim, Wednesday 21:00 UTC)
+**Now:** #20, starting with the Sim Hours authoring and Admission workflow. A free stand-in test from #41 gives
+the interim an observed behaviour.
 
-#6 → #8 + #9 + #10 + #11 → #12 + #13 → #14 → #15 + #16 → #17 → #20
+## Hard constraint
 
-Also required before the freeze: sources #18 and predictions #19 (which needs the decision
-#7). The interview preparation is #21.
+**Free-tier access only.** No payment, credits, billing, subscription or paid fallback. The 3× rule uses
+published commercial prices. Actual cost (zero) and commercial cost are reported separately.
 
-Suggested timing (our proposal): **Tue** #6, #7, #8, #9, #10, #11 and the free
-experiments #22, #23; **Wed morning** #12, #13, #14; **Wed afternoon**
-#15, #16, #17, #18, #19; submit by 20:00.
+## Biggest risk
 
-## Parallel tracks
+No free-tier pair found so far can cover about 200 graded task runs
+([research](MODEL_PROVIDER_RESEARCH.md#free-tier-only-revision-8-december)). Ask the instructors before
+building the evaluation around it.
 
-| Track | Issues | Note |
-|---|---|---|
-| A Interim | M1 | the priority until Wednesday |
-| B Pi | #22, #23, #24, #25, #26 | free, stand-in model; feeds the interim's "observed behaviour" |
-| C Providers | #27, #28, #29, then M3 | research is largely done; send #28 today |
-| D Architecture | #42, #43, #62, #58, #75, #88, #52 | design can start; implementation waits for B and C |
+## Floor, if time runs short
 
-## After the interim
-
-Provider decision #29, #30, #39 → integration (M3) → plugin, engines and policy (M4) → cost and
-context (M5) → signals and controls (M6) → benchmark (M7).
-
-The **floor** path is the cut line if time runs short: #41 → #42 → #44 + #46 → #54 → #69 + #70 → #71 + #72 + #73 → #80 → #94 → #95 → #96 → #98 + #99 → #100
-with A and B runs (#78, #79) on both task sets.
-
-## Priorities
-
-1. Mandatory deliverables. 2. Work that blocks other work. 3. Experiments that settle an architectural unknown.
-4. Rubric implementation. 5. Optional work.
-
-Not before its turn: dashboards before accounting; a trained classifier before the rules engine; more providers
-before two reliable models; multi-agent orchestration before one working sub-task; clever heuristics without
-evidence.
-
-## Deferred
-
-Configuration C (#83), all ceiling options, a third execution model, dashboards, learned policies.
-
-## Risks
-
-| Risk | Effect | Handling |
-|---|---|---|
-| Interim is about 35 hours from 8 December 10:00 UTC and nothing is authored | 30% of the grade | track A first |
-| The course plan expected a routing plugin on Tuesday; none exists | weaker predictions and "observed behaviour" | decide #7; run #22, #23 |
-| No approved models or budget | no real runs, no tuning, no floor | #29, #30 by Wednesday |
-| 102 issues in 4.5 days is more than one person can finish | target slips | protect the floor path; drop `medium` and `low` first |
-| Tuning set not committed (planned Monday) | tuning cannot start | #76 after #28 |
-| Harbor cannot load the plugin as is | R9 and D blocked | #22 early |
-| Task images are large and emulated | slow runs, disk pressure | see ENVIRONMENT.md; plan runs in #75 |
+Three admitted incidents; R1, R3, R7, R8, R9; A, B and D on tuning; A, B and best on held-out; every number
+traceable. Deferred: configuration C, ceiling options, dashboards, learned policies.
 
 ## Requirement traceability
 
-| Requirement | Floor | Issues |
-|---|---|---|
-| R1 | yes | #42, #46, #47, #48, #49, #50, #51, #90, #92 |
-| R2 | target | #42, #44, #45 |
-| R3 | yes | #26, #36, #38, #52, #53, #54, #55, #56, #61 |
-| R4 | target | #41, #58, #59, #93 |
-| R5 | target | #24, #25, #37, #57, #58, #60, #93 |
-| R6 | target | #62, #63, #64, #65, #66, #67, #68 |
-| R7 | yes | #71, #72, #73, #74 |
-| R8 | yes | #26, #38, #43, #55, #69, #70, #91 |
-| R9 | yes | #4, #22, #23, #37, #40, #41, #77, #93 |
-
-Evaluation: #75, #76, #77, #78, #79, #80, #81, #82, #84, #85, #86, #87, #88, #89, #94, #95, #96.
-Interim deliverables: #8, #14, #15, #16, #18, #19, #20.
-Final deliverables: #77, #92, #93, #69, #96, #91, #100, #97, #98, #99.
-Rules: injection #50, #90, frontier log #102.
-
-Not tracked as issues: the Monday ranked sitting and the daily reps (yours, ungraded this week).
+| Requirement | Issue |
+|---|---|
+| R1 policy, R2 engines, R6 signals | #46 |
+| R3 switch pricing, R4 routing levels, R5 context, R8 traces | #54 |
+| R7 visible and stoppable | #46 (`/route`, off switch), #54 (receipt) |
+| R9 pinned and tested platform | #41 |
+| Pool rule | #39 |
+| Interim deliverables | #20 |
+| Evaluation and final deliverables | #100 |

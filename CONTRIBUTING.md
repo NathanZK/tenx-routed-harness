@@ -6,7 +6,8 @@
 4. Experiments separate hypothesis, setup, observation and interpretation (`EXPERIMENTS.md`).
 5. Never report an untested capability as verified. "OpenAI-compatible" does not mean it works.
 6. Never invent costs, results or held-out tasks.
-7. No spending and no model API calls without the owner's explicit approval.
+7. Free-tier access only: never pay, buy credits, enable billing, subscribe or allow a paid fallback. No model API
+   calls without the owner's approval.
 8. Significant design choices go in `DECISIONS.md`.
 9. Reference the issue in commits and pull requests (`Refs #n`, `Closes #n`).
 10. Close an issue only with evidence for its criteria (link a file, run or commit).
@@ -14,6 +15,4 @@
 12. Pi runs only in containers; keys live in `.env`, never in Git or in logs.
 13. After the frozen tag, only reports, run outputs and traces change.
 
-Labels: `priority:*`, `type:*`, `area:*`, `status:blocked` (waiting on something outside the issue),
-`status:in-progress`, `parallelizable`, `decision-needed`. `priority:critical` = interim path or floor;
-`high` = target; `medium` = needed but can follow; `low` = optional.
+Six issues only. Add detail to their checklists rather than opening new ones.

@@ -126,6 +126,9 @@ at the floor.
 
 ## Our choices (not required by the course)
 
+**Free-tier access only** (owner's constraint). We read the 3× rule as applying to published commercial
+prices. Report cost paid (zero) and cost repriced at commercial rates.
+
 Pi 1.8.0, Harbor 0.28.0, routing through Pi's `registerVirtualModel`, provider and dataset choices: see
 `DECISIONS.md`. Issue tracking, milestones and `ARCHITECTURE.md` are our working method.
 

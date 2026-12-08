@@ -6,4 +6,4 @@ Files the course requires here: `world/`, `ADMISSION.md`, `PLAYS.md`, `SOURCES.m
 Rubric and gates: [../ASSIGNMENT.md](../ASSIGNMENT.md#interim-deliverables).
 
 None exist yet. **Do not invent the world or scenario file format:** first inspect the authoring skill on the
-Author page and Import & check (issue in milestone M1).
+Author page and Import & check (#20).

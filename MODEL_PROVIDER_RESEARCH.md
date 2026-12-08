@@ -8,7 +8,81 @@ Evidence labels: **[S]** read in Pi 1.8.0 source or shipped docs · **[D]** docu
 **[O]** seen in a public endpoint · **[U]** user or third-party report · **[I]** my inference ·
 **[?]** unknown. Nothing here has been tested live.
 
+## Free-tier-only revision (8 December)
+
+**This section overrides the recommendations in sections 1, 7, 8 and 9 below**, which assumed paid access.
+Constraint: no payment, credits, billing, subscription or paid fallback. The 3× rule is judged on the
+providers' published commercial prices, not on what we pay.
+
+### Access by provider
+
+| Provider | Free access for this use | Evidence |
+|---|---|---|
+| Anthropic | **none** | official: "The Claude API has no free tier or self-serve trial" ([pricing FAQ](https://platform.claude.com/docs/en/about-claude/pricing)) |
+| OpenAI | **not established**: a Free usage tier is listed, but no per-model free limits | [rate limits](https://developers.openai.com/api/docs/guides/rate-limits); data-sharing allowance not verified |
+| Google | yes, no billing account; **limits unpublished** | [pricing](https://aistudio.google.com/docs/pricing), [rate limits](https://aistudio.google.com/docs/rate-limits) (shown only when signed in) |
+| Cloudflare Workers AI | yes: 10,000 neurons a day, then stops unless on a paid plan | [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
+| Groq | yes: 30 requests/min, 1,000/day, **8,000 tokens/min**, 200,000/day | [rate limits](https://console.groq.com/docs/rate-limits): too small for an agent |
+| OpenRouter `:free` | yes: 20/min, **50/day** (more only after buying credits, which we will not) | [limits](https://openrouter.ai/docs/api_reference/limits) |
+| NVIDIA | free trial endpoints; **no published price** for them | trial terms in section 4.3 |
+| OpenCode | free chat models **refuse non-OpenCode clients** (403) | [inference API](https://opencode.ai/docs/console/api/inference) |
+| Z.ai (agent-reported) | free GLM-4.7-Flash; limits unpublished; no paid price for that exact model | [pricing](https://docs.z.ai/guides/overview/pricing) |
+| Mistral, Cerebras, Hugging Face, GitHub Models (agent-reported) | no usable free API (card needed, no credits, or retired) | agent report, not re-checked |
+| SambaNova, Alibaba, Cohere (agent-reported) | very small, one-off, or trial terms bar this use | agent report, not re-checked |
+
+### Candidate pair (best on price, not proven usable)
+
+| | Strong | Cheap |
+|---|---|---|
+| Model ID (Pi) | `google/gemini-4-hydrogen` | `cloudflare-workers-ai/@cf/zai-org/glm-4.7-flash` |
+| Developer / provider | Google / Google | Z.ai / Cloudflare |
+| Published input, output per 1M | $1.50, $7.50 | $0.060, $0.400 |
+| Cache read | $0.075 (implicit only) | none listed |
+| Context / max output | 1,048,576 / 65,536 | 131,072 / 131,072 (Pi catalogue) |
+| Effort | low, medium, high, xhigh | none declared in Pi |
+| Needs | Google account and key; some projects need phone verification | Cloudflare account, API token and account ID; payment-method requirement **not checked** |
+| Pi 1.8.0 | built in | built in |
+| Harbor 0.28.0 | knows `GEMINI_API_KEY` | knows `CLOUDFLARE_API_KEY`; **account ID must be passed with `--ae`** (untested) |
+| Tools and streaming | documented, untested | documented, untested |
+
+**3× calculation:** input 1.50 / 0.060 = **25×**; output 7.50 / 0.400 = **18.75×**. It holds on both, so no
+choice of dimension is needed. Cost to us: $0. Commercial cost: computed from the prices above.
+
+Fallback cheap side if the strong side changes: `gemini-3.5-flash-lite` ($0.30 / $2.50) is a Google model, so
+it cannot be the second provider.
+
+### Can it carry the evaluation? Not shown, and probably not
+
+Minimum load: about **200 task runs** (A 60, D 60, B 20 on tuning; 60 held-out). Calls per task are not
+measured; at an assumed 20 to 60 that is 4,000 to 12,000 requests. Leaderboard tasks use 0.4 to 4.6 million
+tokens each.
+
+- Cloudflare's 10,000 neurons are about **1.8 million input tokens a day** with this model (5,500 neurons per
+  million input, 36,400 per million output): a few task runs a day at best.
+- Google publishes no free limits. **Third-party, unverified** reports give 5 requests/min and 20/day for
+  Hydrogen, which would not finish one task a day.
+
+**So no pair can currently be said to satisfy the evaluation.** The price rule can be met; the volume cannot
+be shown. Check the real Google limit on the signed-in rate-limit page before anything else.
+
+### Rules for no paid use
+No billing account on the Google project; Cloudflare stays on the free plan; OpenRouter only with explicit
+`:free` IDs, no purchased credits and no fallback list; no auto-router; `cacheWarming: "off"`; the router's
+pool is a fixed allow-list. A model ID that a provider silently redirects (as Google does with
+`gemini-2.5-flash`) is checked against the served model. Develop against `scripts/stub_model.py` and make real
+calls only when a result needs them.
+
+### Questions for instructors
+1. Is a reduced run count acceptable under free quotas, and which cuts are preferred?
+2. Does the 3× rule use published commercial prices when access is free (our reading)?
+3. May a free model be priced at another provider's published rate for the same model?
+4. Is a rate-limited failure a task failure or a rerun?
+
+Free-tier data is used by Google to improve its products; send only public benchmark code.
+
 ## 1. Executive summary
+
+> Superseded where it assumes paid access: see the free-tier revision above.
 
 - **All four services are built into our Pi** (`openrouter`, `opencode`/`opencode-go`, `nvidia`, `groq`).
   Each needs an API key and no custom provider. [S]

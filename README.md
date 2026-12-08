@@ -6,16 +6,16 @@ evidence of what that saves and what it costs in failed tasks. Model routing ins
 ## Status (8 December 2026)
 
 - **No router code yet.** No model has been called and no money spent.
+- **Free-tier access only** (no payment or billing of any kind).
 - Verified: Harbor 0.28.0 evaluation and Pi 1.8.0 in containers.
 - Researched: datasets, network policy, providers.
 - **Next deadline: interim, Wednesday 9 December, 21:00 UTC.**
 
 ## Plan
 
-[Roadmap](ROADMAP.md) · [Milestones](https://github.com/NathanZK/tenx-routed-harness/milestones) ·
-[Issues](https://github.com/NathanZK/tenx-routed-harness/issues) · [Working agreements](CONTRIBUTING.md)
+[Roadmap](ROADMAP.md) · [Issues](https://github.com/NathanZK/tenx-routed-harness/issues) · [Working agreements](CONTRIBUTING.md)
 
-Pick the highest-priority open issue in the earliest milestone whose blockers are closed.
+Six issues; start with the interim (#20).
 
 ## Documents
 
