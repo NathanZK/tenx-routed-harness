@@ -7,3 +7,13 @@
 .docker-config/
 jobs/
 .DS_Store
+
+# secrets and local state
+auth.json
+*.pem
+*.key
+*.sqlite
+*.db
+__pycache__/
+node_modules/
+# runs/ and traces/ are submission deliverables and are NOT ignored
