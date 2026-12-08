@@ -1,5 +1,9 @@
 # Tuning data: can it represent the held-out languages?
 
+> **Superseded recommendation.** [SWE_REBENCH_2025_INTERPRETATION.md](SWE_REBENCH_2025_INTERPRETATION.md)
+> found that the brief ties tuning windows to the Harbor leaderboard dataset, so V2 tasks need an exception.
+> The data below still holds; the default is now Python tasks from older leaderboard windows.
+
 Checked 2026-12-08. **No tuning IDs are chosen or committed.** Labels: **Confirmed**, **Observation**,
 **Assumption**, **Recommendation**. Counts: `evidence/dataset/tuning-source-counts.txt`;
 V2 figures can be recomputed with `scripts/analyze_v2.py`.

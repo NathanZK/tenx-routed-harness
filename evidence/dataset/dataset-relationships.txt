@@ -1,0 +1,20 @@
+# checked 2026-12-08; nebius/SWE-rebench revision 89cdfbab4ab1bd8f5a658bb212d1b63624f4f881
+SWE-rebench 2025: tasks 21336, repos 3468, dates 2014-04-30 to 2025-04-30
+V2: tasks 32079, repos 3615, dates 2014-11-10 to 2025-10-31
+leaderboard pkg: tasks 860, repos 413, dates 2025-01-03 to 2026-05-12
+July: tasks 111, repos 65, dates 2026-05-15 to 2026-06-15
+2025 dataset, patches touching each language: {'python': 21268, 'javascript': 48, 'typescript': 9, 'java': 2, 'rust': 15, 'go': 1}
+2025 dataset, created in 2025: 708
+SWE-rebench 2025 & V2: shared ids 0, shared repos 301
+SWE-rebench 2025 & leaderboard pkg: shared ids 283, shared repos 259
+SWE-rebench 2025 & July: shared ids 0, shared repos 0
+V2 & leaderboard pkg: shared ids 26, shared repos 130
+V2 & July: shared ids 0, shared repos 9
+leaderboard pkg & July: shared ids 0, shared repos 3
+July repos also in the 2025 dataset: 0 of 65
+2025-dataset tasks in July repos: 0
+July tasks whose repo is in the 2025 dataset: 0
+leaderboard 2025-01: 109 tasks, 107 also in the 2025 dataset
+leaderboard 2025-02: 76 tasks, 75 also in the 2025 dataset
+leaderboard 2025-03: 62 tasks, 61 also in the 2025 dataset
+leaderboard 2025-04: 40 tasks, 40 also in the 2025 dataset
