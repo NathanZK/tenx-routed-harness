@@ -26,6 +26,11 @@ Only tasks already touched, as copies made by `scripts/restrict_network.py`. The
 | `offline-oracle-older` | grading: none (sqlglot-4661) | `oracle` reward 1.0 |
 | `offline-probe` | grading: none, probe added to `test.sh` | github.com unreachable during grading |
 
+**Harbor widens the allowlist by itself.** For a provider it recognises (seen with `openrouter`), Harbor adds
+the inference host to the agent allowlist ("from a best guess"), whatever the task lists. A test meant to be
+offline therefore sent a request with a fake key to openrouter.ai (rejected, 401). For `google/...` Harbor
+adds nothing, so a restricted run needs `--allow-agent-host generativelanguage.googleapis.com`.
+
 ## Grading that needs the network
 
 - **Maintainer's claim, not re-run here:** 108 of 111 July tasks pass `oracle` with grading offline. The

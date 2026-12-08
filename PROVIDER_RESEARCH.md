@@ -15,6 +15,46 @@ This page records who is who and the two development candidates.
 | OpenRouter | gateway over many providers | `https://openrouter.ai/api/v1` |
 | OpenCode | coding harness; separately a gateway ("Zen"/"Go") | `https://opencode.ai/inference/...` |
 
+## Development provider for integration testing (8 December)
+
+Separate from the benchmark pair: this only needs to be free and easy to wire. It need not satisfy the 3× rule.
+
+**Recommended: Google `gemini-3.5-flash-lite`** (Pi: `--provider google --model gemini-3.5-flash-lite`). Not yet
+approved; no real call has been made.
+
+| Item | Finding |
+|---|---|
+| Access | Google account and API key; no billing account. Extra or imported projects, or unusual activity, can require verification ([verification](https://aistudio.google.com/docs/verification)) |
+| Payment method | none for the free tier; do not link billing ([rate limits](https://aistudio.google.com/docs/rate-limits)) |
+| Price tag | free tier "Free of charge"; paid $0.30 / $2.50 ([pricing](https://aistudio.google.com/docs/pricing)) |
+| Quota | **not published** (shown when signed in). Third-party, unverified: about 15 requests/min, 500/day, 250k input tokens/min |
+| Caching | context caching "Not available" on the free tier, so it cannot test cache accounting |
+| Pi 1.8.0 | native `google` provider; streaming, function declarations and thought signatures in its adapter (source) |
+| Tools and streaming | documented ([model page](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)); untested |
+| Terms | 18+, professional or business use, listed regions only; free-tier content is used to improve Google's products ([terms](https://aistudio.google.com/docs/terms)) |
+
+**Harbor needs one extra flag (verified with a fake key, no call to Google).** `-m google/...` with
+`--env-file .env` alone gives "No API key found for google"; `-m gemini/...` gives Pi "Unknown provider". This
+works:
+
+```bash
+--env-file .env --ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' -m google/gemini-3.5-flash-lite
+```
+
+The key is stored in job files only as `${GEMINI_API_KEY}`. A failed model call was reported as **0 exceptions,
+reward 0**: check `agent/pi.txt` for errors before counting any result.
+
+**Compared:** OpenRouter `nvidia/nemotron-3.5-super-vl:free` needs no extra flag, but allows 50 requests a day
+without a purchase, which one task could use up. Groq's 8,000 tokens a minute is too small. Cloudflare needs two
+values. NVIDIA's `nvidia/` prefix also gets no key from Harbor. Fallback if Google is unavailable: OpenRouter.
+
+**Smallest next test** (about 2 requests; covers streaming, a tool call and usage), after you put the key in
+`.env` yourself:
+
+```bash
+docker run --rm --env-file .env routed-harness/pi:1.8.0 --provider google --model gemini-3.5-flash-lite --mode json -p "Run the command 'echo ok' and reply with its output."
+```
+
 ## Development candidate 1: `google/gemini-2.5-flash` — **rejected**
 
 Google's [deprecations page](https://aistudio.google.com/docs/deprecations) (read 2026-12-08): shut down on
