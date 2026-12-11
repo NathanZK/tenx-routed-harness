@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "version": "2.1.0",
+  "version": "2.1.1",
   "about": "The routing policy. Plain-language explanation: POLICY.md. The engine only advises; this file decides, and the floors are applied last.",
   "models": {
     "strong": {
@@ -94,7 +94,7 @@
     "retry_keeps_minimum": true
   },
   "step_up": {
-    "about": "Run signals that raise the tier to the top one. S1: failed commands among the last window bash results (tests and grep/rg 'no match' excluded). S2: consecutive failed test runs. S3: successful edits to one file. S4: turns since a test went fail to pass or a new file was edited.",
+    "about": "Run signals that raise the tier to the top one. S1: failed commands among the last window bash results (tests and grep/rg 'no match' excluded). S2: consecutive failed test runs. S3: edits to one file among the last window successful edits. S4: turns since a test went fail to pass or a new file was edited.",
     "S1_failed_commands": {
       "window": 5,
       "threshold": 3
@@ -103,6 +103,7 @@
       "threshold": 2
     },
     "S3_repeated_edits": {
+      "window": 10,
       "threshold": 4
     },
     "S4_no_progress": {

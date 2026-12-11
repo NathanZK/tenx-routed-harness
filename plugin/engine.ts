@@ -1,6 +1,6 @@
 // The engine interface, the feature extractor both engines share, and the registry. No Pi imports, no I/O.
 // Engines see Features only (numbers and flags the plugin observed), never message text, and name a tier, not a model id.
-import type { SignalState } from "./signals.ts";
+import { maxSameFile, type SignalState } from "./signals.ts";
 import type { Advice } from "./policy.ts";
 import { rules } from "./engines/rules.ts";
 import { score } from "./engines/score.ts";
@@ -15,6 +15,7 @@ export type Features = {
   max_edits_same_file: number;          // S3
   last_test_passed: boolean | null;
   current_tier: string | null;
+  tiers: string[];                      // the policy's tier_order, cheapest first; engines name tiers[0] or tiers.at(-1)
   cache_warm: Record<string, boolean>;  // from #54
 };
 export interface Engine { name: string; version: string; advise(f: Features): Advice }
@@ -35,7 +36,7 @@ export function features(o: { call_index: number; reason: string; signals: Signa
   return { partial: o.cache_warm === undefined, features: {
     call_index: o.call_index, reason: o.reason as Features["reason"], prefix_tokens_est: o.prefix_tokens_est ?? 0, turns_since_progress: s.turns_since_progress,
     failed_commands_recent: s.recent_bash.filter(Boolean).length, failed_test_streak: s.test_streak,
-    max_edits_same_file: Math.max(0, ...Object.values(s.edit_counts)),
+    max_edits_same_file: maxSameFile(s),
     last_test_passed: s.last_test === null ? null : s.last_test === "pass",
-    current_tier: o.current_tier, cache_warm: o.cache_warm ?? Object.fromEntries(o.tiers.map((t) => [t, false])) } };
+    current_tier: o.current_tier, tiers: o.tiers, cache_warm: o.cache_warm ?? Object.fromEntries(o.tiers.map((t) => [t, false])) } };
 }

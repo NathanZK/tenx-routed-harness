@@ -106,7 +106,7 @@ def join_trial(trial_dir, config, attempt):
     out = []
     for d in decisions:
         rows = by_key.get((d["run_id"], d["seq"]), [])
-        main = [r for r in rows if r["usage"] is None or r["usage"]["kind"] == "call"]
+        main = [r for r in rows if r["usage"] is None or r["usage"]["kind"] in ("call", "direct")]
         row = main[-1] if main else None
         extra = [r["usage"] for r in rows if r is not row and r["usage"]]  # compaction requests share the seq of the last call
         rec = {k: v for k, v in d.items() if k != "task_id"}
