@@ -27,7 +27,9 @@ test("/route lines for six rule types (same records, same text)", () => {
   assert.equal(explainOne(withRule("M2")), "#7 stayed on Gemini 4 Hydrogen (medium): raised to Gemini 4 Hydrogen by M2: repeated failing test runs." + price);
   assert.equal(explainOne(withRule("SU:S2", { chosen: { model: H, effort: "high", tier: "strong", switched: true } })),
     "#7 switched to Gemini 4 Hydrogen (high): stepped up to Gemini 4 Hydrogen by SU:S2: the run signals say the task is going badly." + price);
-  assert.match(explainOne(withRule("NS_PRICE")), /NS_PRICE kept the model because switching would throw away a warm cache/);
+  assert.match(explainOne(withRule("NS_PRICE")), /NS_PRICE kept the model because moving down would throw away a warm cache/);
+  assert.match(explainOne(withRule("ENGINE")), /decided by ENGINE: engine 'rules' suggested the cheap tier/);
+  assert.match(explainOne(withRule("DEFAULT", { engine: { ...rec().engine, output: null } })), /decided by DEFAULT: engine 'rules' gave no advice/);
   assert.equal(explainOne(withRule("OFF", { estimate: { ...rec().estimate, stay_usd_ref: null, switch_usd_ref: null }, previous: { model: null, effort: null } })),
     "#7 started on Gemini 4 Hydrogen (medium): routing is off, so every call goes to the pinned model.");
   assert.equal(explainOne(rec()), explainOne(structuredClone(rec())));
@@ -38,26 +40,35 @@ test("/route lines for six rule types (same records, same text)", () => {
 
 const call = (seq: number, ts: string, model: string, u: any, o: any = {}) =>
   rec({ seq, ts, chosen: { model, effort: "medium", tier: "x", switched: o.switched ?? false }, usage: u, estimate: { ...rec().estimate, cache_reset: o.reset ?? null }, ...o.rest });
-const u = (input_uncached: number, input_cached: number, output: number, ref: number) => ({ input_uncached, input_cached, cache_write: 0, output, reasoning: 0, cost_paid_usd: 0, cost_ref_usd: ref });
+const u = (input_uncached: number, input_cached: number, output: number, ref: number, latency_ms = 0) => ({ input_uncached, input_cached, cache_write: 0, output, reasoning: 0, cost_paid_usd: 0, cost_ref_usd: ref, latency_ms });
 
-test("receipt arithmetic on a fixture: totals, hit rate, pinned-A ESTIMATE with ttl and compaction", () => {
+test("receipt arithmetic on a fixture: totals, hit rate, pinned-A ESTIMATE with ttl from call end, compaction, minimum size and sub-tasks", () => {
   const records = [
-    call(1, "2026-12-12T10:00:00.000Z", N, u(1000, 0, 100, 0.001)),
-    call(2, "2026-12-12T10:00:10.000Z", N, u(500, 1000, 100, 0.002)),
-    call(3, "2026-12-12T10:00:20.000Z", H, u(1600, 0, 200, 0.01), { switched: true }),
+    call(1, "2026-12-12T10:00:00.000Z", N, u(5000, 0, 100, 0.001)),
+    call(2, "2026-12-12T10:00:10.000Z", N, u(2500, 5000, 100, 0.002)),
+    call(3, "2026-12-12T10:00:20.000Z", H, u(8000, 0, 200, 0.01), { switched: true }),
     call(4, "2026-12-12T10:10:00.000Z", H, u(0, 0, 0, 0), { rest: { usage: null } }), // no usage: excluded
-    call(5, "2026-12-12T10:10:10.000Z", H, u(2000, 0, 100, 0.01), { reset: "compaction" }),
+    call(5, "2026-12-12T10:10:10.000Z", H, u(10000, 0, 100, 0.01, 200_000), { reset: "compaction" }), // ends 10:13:30
+    call(6, "2026-12-12T10:16:00.000Z", H, u(500, 10000, 100, 0.02)), // 350 s after call 5 STARTED, 150 s after it ENDED: warm for A
+    call(7, "2026-12-12T10:16:05.000Z", H, u(3000, 0, 50, 0.003), { rest: { level: "subtask" } }), // a child: cold for A, not in the chain
+    call(8, "2026-12-12T10:16:10.000Z", N, u(1000, 0, 10, 0.001)), // 1,000 < 4,096 tokens: nothing was cached, so cold for A
   ];
   const { json, text } = receipt(records, POOL as any, "strong");
-  assert.deepEqual([json.calls, json.switches, json.usage_missing], [5, 1, 1]);
-  assert.equal(json.model_mix[N].calls, 2);
-  assert.equal(json.model_mix[H].input_uncached, 3600);
-  assert.ok(Math.abs(json.cost_ref_usd - 0.023) < 1e-12);
-  assert.equal(json.cache_hit_rate, 1000 / (1000 + 1500 + 1600 + 2000));
-  // A: call1 cold 1000 in; call2 warm 1000 cached of 1500 (+500 new); call3 warm 1500 cached of 1600; call5 compaction: cold.
+  assert.deepEqual([json.calls, json.child_calls, json.switches, json.usage_missing], [8, 1, 1, 1]);
+  assert.match(text, /8 calls \(1 child call\)/);
+  assert.equal(json.model_mix[N].calls, 3);
+  assert.equal(json.model_mix[H].input_uncached, 21500);
+  assert.ok(Math.abs(json.cost_ref_usd - 0.047) < 1e-12);
+  assert.equal(json.cache_hit_rate, 15000 / 45000);
   const p = POOL.strong.reference;
-  const expected = (1000 * p.input + 100 * p.output + 1000 * p.cacheRead + 500 * p.input + 100 * p.output + 1500 * p.cacheRead + 100 * p.input + 200 * p.output + 2000 * p.input + 100 * p.output) / 1e6;
-  assert.ok(Math.abs(json.pinned_A_estimate_usd - expected) < 1e-12);
+  const expected = (5000 * p.input + 100 * p.output // 1: cold
+    + 5000 * p.cacheRead + 2500 * p.input + 100 * p.output // 2: warm, 5000 cached
+    + 7500 * p.cacheRead + 500 * p.input + 200 * p.output // 3: warm
+    + 10000 * p.input + 100 * p.output // 5: compaction, cold
+    + 10000 * p.cacheRead + 500 * p.input + 100 * p.output // 6: warm by call end
+    + 3000 * p.input + 50 * p.output // 7: sub-task, cold
+    + 1000 * p.input + 10 * p.output) / 1e6; // 8: below the cacheable minimum, cold
+  assert.ok(Math.abs(json.pinned_A_estimate_usd - expected) < 1e-12, `${json.pinned_A_estimate_usd} vs ${expected}`);
   assert.match(json.pinned_A_estimate_label, /^ESTIMATE/);
   assert.match(text, /ESTIMATE/);
   assert.match(json.cache_hit_rate_note, /1 call\(s\) with no usage/);

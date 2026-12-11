@@ -51,6 +51,11 @@ def validate(value, schema=SCHEMA, path="$"):
     if isinstance(value, list) and "items" in schema:
         for i, v in enumerate(value):
             errors += validate(v, schema["items"], f"{path}[{i}]")
+    if schema is SCHEMA and path == "$" and isinstance(value, dict):  # cross-field rules the subset keywords cannot say
+        if value.get("usage") is None and "usage" in value and not (isinstance(value.get("usage_missing_reason"), str) and value["usage_missing_reason"]):
+            errors.append("$.usage_missing_reason: required when usage is null")
+        if "outcome" in value and value["outcome"] is None and value.get("infra_failure") is not True:
+            errors.append("$.infra_failure: must be true when outcome is null")
     return errors
 
 
@@ -68,6 +73,21 @@ def read_jsonl(path):
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
+def last_assistant_stop(pi_log):
+    """stopReason of the last assistant message_end in pi.txt (JSON lines; anything unparseable is skipped), or None."""
+    stop = None
+    if pi_log.exists():
+        for line in pi_log.read_text(errors="replace").splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            m = e.get("message") if isinstance(e, dict) and e.get("type") == "message_end" else None
+            if isinstance(m, dict) and m.get("role") == "assistant":
+                stop = m.get("stopReason")
+    return stop
+
+
 def outcome_of(trial_dir, result):
     reward = ((result.get("verifier_result") or {}).get("rewards") or {}).get("reward")
     if reward is None and (trial_dir / "verifier/reward.txt").exists():
@@ -75,9 +95,9 @@ def outcome_of(trial_dir, result):
             reward = float((trial_dir / "verifier/reward.txt").read_text().strip())
         except ValueError:
             reward = None
-    pi_log = trial_dir / "agent/pi.txt"
-    # A failed model call shows reward 0 with no exception (E8): the agent log is the only evidence.
-    infra = bool(result.get("exception_info")) or (pi_log.exists() and '"errorMessage"' in pi_log.read_text(errors="replace"))
+    # A failed model call shows reward 0 with no exception (E8): the agent log is the evidence. Only the LAST assistant message counts:
+    # a 429 that Pi retried and then answered is not a failure.
+    infra = bool(result.get("exception_info")) or last_assistant_stop(trial_dir / "agent/pi.txt") == "error"
     if reward is None:
         return None, True
     out = {"reward": reward, "passed": reward >= 1.0, "source": "harbor result.json"}
@@ -103,6 +123,10 @@ def join_trial(trial_dir, config, attempt):
     last = {}
     for d in decisions:
         last[d["run_id"]] = max(last.get(d["run_id"], 0), d["seq"])
+    child_cost = {}  # run_id -> summed reference cost of that run's calls (a sub-task's actual, for its estimate)
+    for u in usage:
+        if u["usage"] and u["usage"]["kind"] in ("call", "direct", "subtask"):
+            child_cost[u["run_id"]] = child_cost.get(u["run_id"], 0) + u["usage"]["cost_ref_usd"]
     out = []
     for d in decisions:
         rows = by_key.get((d["run_id"], d["seq"]), [])
@@ -123,6 +147,8 @@ def join_trial(trial_dir, config, attempt):
             rec["extra_usage"] = extra
         est = d["estimate"]["switch_usd_ref" if d["chosen"]["switched"] else "stay_usd_ref"]
         actual = rec["usage"]["cost_ref_usd"] if rec["usage"] else 0
+        if d["estimate"].get("subtask_usd_ref") is not None:  # a sub-task's first decision: its estimate is for the whole child run
+            est, actual = d["estimate"]["subtask_usd_ref"], child_cost.get(d["run_id"], 0)
         rec["estimate_error"] = (est - actual) / actual if est is not None and actual > 0 else None
         rec["outcome"], rec["infra_failure"] = outcome, infra
         out.append(strip_headers(rec))
@@ -139,7 +165,7 @@ def totals(records):
             u = r["usage"]
             m["input_uncached"] += u["input_uncached"]; m["input_cached"] += u["input_cached"]; m["output"] += u["output"] + u["reasoning"]
     total_in = sum(u["usage"]["input_uncached"] + u["usage"]["input_cached"] + u["usage"]["cache_write"] for u in used)
-    return {"calls": len(records), "switches": sum(r["chosen"]["switched"] for r in records), "usage_missing": len(records) - len(used), "model_mix": mix,
+    return {"calls": len(records), "child_calls": sum(r.get("level") == "subtask" for r in records), "switches": sum(r["chosen"]["switched"] for r in records), "usage_missing": len(records) - len(used), "model_mix": mix,
             "cost_paid_usd": sum(r["usage"]["cost_paid_usd"] for r in used), "cost_ref_usd": sum(r["usage"]["cost_ref_usd"] for r in used),
             "cache_hit_rate": sum(r["usage"]["input_cached"] for r in used) / total_in if total_in else None}
 
@@ -152,6 +178,7 @@ def check_receipt(router_dir, records):
                 "pinned_A_estimate_label": "ESTIMATE not computed by the collector: it needs the plugin's price table and cache model"}
     got = json.loads(path.read_text())
     bad = [k for k in ("calls", "switches", "usage_missing", "model_mix") if got.get(k) != want[k]]
+    bad += [k for k in ("child_calls",) if k in got and got[k] != want[k]]  # older receipts have no child_calls
     bad += [k for k in ("cost_paid_usd", "cost_ref_usd") if abs(got.get(k, 0) - want[k]) > 1e-9]
     if got.get("cache_hit_rate") is None or want["cache_hit_rate"] is None:
         bad += ["cache_hit_rate"] if got.get("cache_hit_rate") != want["cache_hit_rate"] else []
@@ -186,10 +213,13 @@ def collect(job_dir, bucket, config, attempt, out_dir):
             raise SystemExit(f"{trial.name}: joined trace matches AIza|sk-or-; nothing written for this trial")
         run_dir = out_dir / "runs" / bucket / config / task / str(attempt)
         trace = out_dir / "traces" / bucket / config / task / f"{attempt}.jsonl"
+        built = check_receipt(trial / "agent/router", records)  # before anything is copied: an abort leaves no partial run dir
         for src, rel in copies:
             (run_dir / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, run_dir / rel)
-        built = check_receipt(trial / "agent/router", records)
+            if src.name == "usage.jsonl":  # provider_raw may carry headers
+                (run_dir / rel).write_text("".join(json.dumps(strip_headers(json.loads(x))) + "\n" for x in src.read_text().splitlines() if x.strip()))
+            else:
+                shutil.copyfile(src, run_dir / rel)
         if built:
             (run_dir / "router").mkdir(parents=True, exist_ok=True)
             (run_dir / "router/receipt.json").write_text(json.dumps(built, indent=1) + "\n")

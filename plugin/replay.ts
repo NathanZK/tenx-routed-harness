@@ -1,19 +1,34 @@
 // Re-run decide() over recorded decisions with another policy (#105).
 //   node --experimental-strip-types plugin/replay.ts <policy.json> '<traces glob>'
-// Uses the inputs the plugin recorded (policy.inputs: engine advice, signals, floors, estimates), so the engine is not re-run.
+// Uses the inputs the plugin recorded (policy.inputs: engine advice, estimates; the raw signal state and evidence, from which floors
+// and step-up/step-down are recomputed under the new policy), so the engine is not re-run.
 // The counterfactual cost reprices the recorded tokens at the other tier's reference price: an ESTIMATE, because a different
 // model would have made different calls.
 import { globSync, readFileSync } from "node:fs";
 import { decide, loadPolicy, type Policy } from "./policy.ts";
 import { POOL } from "./prices.ts";
 import { refCost } from "./usage.ts";
+import { requiredRules } from "./rules.ts";
+import { activeSignals } from "./signals.ts";
+
+/**
+ * The input decide() saw, with everything the policy itself derives re-derived under `policy`: floors from the recorded edits and test runs,
+ * step-up and step-down from the recorded raw signal state. (Without `signals.state`, an older record, the recorded values are used.)
+ */
+function inputFor(policy: Policy, r: any) {
+  const i = r.policy.inputs, st = r.signals?.state;
+  if (!st) return i;
+  const inherited = (i.floor_rules as string[]).filter((x) => x === "INHERITED"); // from the parent process, not derivable here
+  return { ...i, floor_rules: [...requiredRules(r.evidence.edited_paths, r.evidence.test_runs, policy.floors), ...inherited],
+    step_up: activeSignals(st, policy.step_up), last_test_passed: st.last_test === null ? null : st.last_test === "pass", quiet_calls: st.quiet_calls };
+}
 
 export function replay(policy: Policy, records: any[]) {
   const rows = [];
   let cost_recorded = 0, cost_counterfactual = 0;
   for (const r of records) {
     if (!r.policy?.inputs) continue;
-    const cf = decide(policy, r.policy.inputs);
+    const cf = decide(policy, inputFor(policy, r));
     const changed = cf.tier !== r.chosen.tier;
     const u = r.usage;
     if (u) {

@@ -46,3 +46,13 @@ test("a cold current model: the cache is written at the write rate; cached share
 test("with Hydrogen's real prices there is no write premium", () => {
   assert.equal(cost(POOL.strong.reference, 0, 1_000_000, 0, false), 1.5);
 });
+
+test("a cold prefix below the minimum cacheable size pays the plain input rate, not the write premium", () => {
+  assert.equal(cost(strong, 0, 1000, 0, false, 1, false), 1000);
+  const r = estimate(1000, 1000, side(strong, fresh()), side(cheap, fresh()), 1); // 1,000 < 4,096: nothing is cached
+  assert.equal(r.stay, 1000);
+  assert.equal(r.switch, 200);
+  const big = estimate(5000, 1000, side(strong, fresh()), side(cheap, fresh()), 1);
+  assert.equal(big.stay, 6250); // above the minimum the write premium applies
+  assert.equal(big.switch_steady, 5000 * 0.01);
+});

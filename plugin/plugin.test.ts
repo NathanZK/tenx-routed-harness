@@ -172,20 +172,32 @@ test("call 1 has no estimate and says why; later calls carry one", async () => {
   assert.equal(s.records("decisions.jsonl")[1].engine.inputs.prefix_tokens_est, 20500);
 });
 
-test("warm cache blocks a dear switch (NS_PRICE); an idle gap past the ttl makes it cold and allows it", async () => {
-  const now = clock(), { w, e } = steer();
-  const s = setup({ engine: e, now });
-  for (let i = 0; i < 3; i++) { await s.route(); settle(s, cheapWarm); } // three calls on cheap: past the cooldown
-  assert.equal(last(s).estimate.cache_warm.cheap, true);
-  w.tier = "strong";
+test("a step-up from a warm cheap cache is not cancelled by NS_PRICE (reviewer BLOCKER)", async () => {
+  const s = setup({ engine: fake, now: clock() });
+  for (let i = 0; i < 3; i++) { await s.route(); settle(s, cheapWarm); }
+  for (let i = 0; i < 3; i++) s.handlers.tool_result({ toolName: "bash", input: { command: "ls x" + i }, details: { exit_code: 1 }, toolCallId: "b" + i }, s.ctx);
   await s.route();
-  assert.ok(last(s).policy.rules_fired.includes("NS_PRICE"));
-  assert.equal(last(s).chosen.model, "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free");
-  settle(s, cheapWarm);
+  assert.equal(last(s).estimate.cache_warm.cheap, true);
+  assert.deepEqual(last(s).policy.rules_fired, ["SU:S1"]);
+  assert.equal(last(s).chosen.model, "google/gemini-4-hydrogen");
+});
+
+test("NS_PRICE blocks a move down that loses a warm cache; an idle gap past the ttl makes it cold and allows it", async () => {
+  const now = clock(), { w, e } = steer();
+  w.tier = "strong";
+  const s = setup({ engine: e, now });
+  const warmStrong = usage({ input: 1000, cacheRead: 99000, output: 100 });
+  for (let i = 0; i < 3; i++) { await s.route(); settle(s, warmStrong); } // warm Hydrogen, past the cooldown; cheap has never run
+  assert.equal(last(s).estimate.cache_warm.strong, true);
+  w.tier = "cheap";
+  await s.route();
+  assert.ok(last(s).policy.rules_fired.includes("NS_PRICE"), JSON.stringify(last(s).policy.rules_fired));
+  assert.equal(last(s).chosen.model, "google/gemini-4-hydrogen");
+  settle(s, warmStrong);
   now.add(301_000); // idle longer than the 300 s ttl
   await s.route();
-  assert.equal(last(s).estimate.cache_warm.cheap, false);
-  assert.equal(last(s).chosen.model, "google/gemini-4-hydrogen");
+  assert.equal(last(s).estimate.cache_warm.strong, false);
+  assert.equal(last(s).chosen.model, "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free");
 });
 
 test("session_compact makes every cache cold and the next record says so", async () => {
@@ -338,4 +350,71 @@ test("state: cache warmth and reference spend survive a rebuild (#54)", async ()
   assert.ok(last(b).estimate.spent_usd_ref > 1);
   assert.equal(last(b).estimate.cache_warm.strong, true); // without the state: no history, every cache cold
   assert.equal(last(b).estimate.null_reason, null);
+});
+
+// --- review fixes (w1/10b) ---
+test("the prefix grows by output only: reasoning is billed but never re-sent, and Pi's output already holds it", async () => {
+  const s = setup({ engine: fake, now: clock() });
+  await s.route();
+  s.handlers.provider_stream_event({ data: { usageMetadata: { promptTokenCount: 10000, candidatesTokenCount: 100, thoughtsTokenCount: 900 } } }, s.ctx);
+  settle(s, usage({ input: 10000, output: 1000 }));
+  await s.route();
+  assert.equal(last(s).estimate.prefix_tokens, 10100); // 10,000 prompt + 100 answer, not + 1,000
+  const u = s.records("usage.jsonl")[0].usage;
+  assert.deepEqual([u.output, u.reasoning], [100, 900]);
+  // no provider payload: Pi's usage.output includes reasoning (message-types.md), so it is split, not added twice
+  const t = setup({ engine: fake, now: clock() });
+  await t.route();
+  settle(t, { ...usage({ input: 10000, output: 1000 }), reasoning: 900 } as any);
+  const v = t.records("usage.jsonl")[0].usage;
+  assert.deepEqual([v.source, v.output, v.reasoning], ["pi", 100, 900]);
+  await t.route();
+  assert.equal(last(t).estimate.prefix_tokens, 10100);
+});
+
+test("session_compact resets the prefix estimate: from the compaction summary, or from getContextUsage", async () => {
+  const s = setup({ engine: fake, now: clock() });
+  await s.route(); settle(s, cheapWarm);
+  s.handlers.session_compact({ compactionEntry: { summary: "x".repeat(8000) } }, s.ctx);
+  await s.route();
+  assert.equal(last(s).estimate.prefix_tokens, 2000);
+  assert.equal(last(s).engine.inputs.prefix_tokens_est, 2000);
+  const t = setup({ engine: fake, now: clock() });
+  await t.route(); settle(t, cheapWarm);
+  t.handlers.session_compact({}, { ...t.ctx, getContextUsage: () => ({ tokens: 5000 }) });
+  await t.route();
+  assert.equal(last(t).estimate.prefix_tokens, 5000);
+  assert.equal(last(t).estimate.cache_reset, "compaction");
+});
+
+test("a direct request is priced at the tier it was routed to, and an effort change on it resets no cache", async () => {
+  const { w, e } = steer();
+  const s = setup({ engine: e, now: clock() });
+  for (let i = 0; i < 3; i++) { await s.route(); settle(s, cheapWarm); } // cheap, medium, past the cooldown
+  w.tier = "strong"; w.effort = "high";
+  await s.route("direct");
+  settle(s, usage({ input: 1_000_000, output: 0 }));
+  const row = s.records("usage.jsonl")[3].usage;
+  assert.equal(row.kind, "direct");
+  assert.equal(row.cost_ref_usd, 1.5); // Hydrogen's reference input price, not Nemotron's 0.30
+  assert.equal(s.records("decisions.jsonl")[3].estimate.cache_reset, null);
+  assert.equal(s.records("decisions.jsonl")[3].chosen.tier, "strong");
+  w.tier = "cheap"; w.effort = "medium";
+  await s.route();
+  assert.equal(last(s).estimate.cache_reset, null);
+  // a real call on Hydrogen then a direct one at another effort: the cache stays valid for the next real call
+  const { w: w2, e: e2 } = steer();
+  w2.tier = "strong";
+  const t = setup({ engine: e2, now: clock() });
+  await t.route(); settle(t, usage({ input: 10000 }));
+  w2.effort = "high";
+  await t.route("direct"); settle(t);
+  w2.effort = "medium";
+  await t.route();
+  assert.equal(last(t).estimate.cache_reset, null);
+});
+
+test("ROUTER_OFF=1 registers no subtask tool", () => {
+  assert.equal(setup({ env: { ROUTER_OFF: "1" } }).tools.subtask, undefined);
+  assert.ok(setup().tools.subtask);
 });
