@@ -1,0 +1,9 @@
+{
+  "_about": "Frozen copies of two entries from Pi 1.8.0 dist/providers/data (google.json, openrouter.json). Not the whole catalogue.",
+  "google/gemini-4-hydrogen": {"id": "gemini-4-hydrogen", "provider": "google", "reasoning": true,
+    "cost": {"input": 1.5, "output": 7.5, "cacheRead": 0.075, "cacheWrite": 0},
+    "thinkingLevelMap": {"off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": null}},
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {"id": "nvidia/nemotron-3-ultra-550b-a55b:free", "provider": "openrouter", "reasoning": true,
+    "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0},
+    "thinkingLevelMap": {"off": "none", "minimal": null, "low": null, "medium": "medium", "high": "high", "xhigh": null, "max": null}}
+}
