@@ -15,6 +15,7 @@ export type Features = {
   max_edits_same_file: number;          // S3
   last_test_passed: boolean | null;
   current_tier: string | null;
+  tiers: string[];                      // the policy's tier_order, cheapest first; engines name tiers[0] or tiers.at(-1)
   cache_warm: Record<string, boolean>;  // from #54
 };
 export interface Engine { name: string; version: string; advise(f: Features): Advice }
@@ -39,5 +40,5 @@ export function features(o: { call_index: number; reason: string; test_runs: Tes
     call_index: o.call_index, reason: o.reason as Features["reason"], prefix_tokens_est: 0, turns_since_progress: 0,
     failed_commands_recent: 0, failed_test_streak: streak, max_edits_same_file: 0,
     last_test_passed: last === undefined || last === "unknown" ? null : last === "pass",
-    current_tier: o.current_tier, cache_warm: Object.fromEntries(o.tiers.map((t) => [t, false])) } };
+    current_tier: o.current_tier, tiers: o.tiers, cache_warm: Object.fromEntries(o.tiers.map((t) => [t, false])) } };
 }

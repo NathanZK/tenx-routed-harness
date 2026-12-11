@@ -6,7 +6,7 @@ import { loadPolicy } from "./policy.ts";
 import { readFileSync } from "node:fs";
 
 const f = (o: Partial<Features> = {}): Features => ({ call_index: 3, reason: "continuation", prefix_tokens_est: 0, turns_since_progress: 0,
-  failed_commands_recent: 0, failed_test_streak: 0, max_edits_same_file: 0, last_test_passed: null, current_tier: "cheap",
+  failed_commands_recent: 0, failed_test_streak: 0, max_edits_same_file: 0, last_test_passed: null, current_tier: "cheap", tiers: ["cheap", "strong"],
   cache_warm: { cheap: false, strong: false }, ...o });
 const fakeEngine: Engine = { name: "fake", version: "0", advise: () => ({ tier: "cheap", effort: "off", confidence: 1, engine: "fake", reason: "" }) };
 
@@ -81,4 +81,20 @@ test("features come from observed test runs only", () => {
   const b = features({ ...o, test_runs: [run(1), run(0)] });
   assert.deepEqual([b.features.failed_test_streak, b.features.last_test_passed], [0, true]);
   assert.equal(features({ ...o, test_runs: [run(null)] }).features.last_test_passed, null);
+});
+
+test("engines use the ordered tiers they are given, not literal names", () => {
+  const tiers = ["small", "mid", "large"];
+  const lo = ENGINES.rules.advise(f({ tiers, current_tier: null, call_index: 1 }));
+  assert.equal(lo.tier, "small");
+  assert.equal(ENGINES.rules.advise(f({ tiers, failed_test_streak: 2 })).tier, "large");
+  assert.equal(ENGINES.rules.advise(f({ tiers, last_test_passed: true, current_tier: "large" })).tier, "small");
+  assert.equal(ENGINES.score.advise(f({ tiers, failed_test_streak: 3 })).tier, "large");
+  assert.equal(ENGINES.score.advise(f({ tiers })).tier, "small");
+});
+
+test("score advice with p in [0.5, 0.8) is below the policy's 0.6 confidence (falls back to the default tier)", () => {
+  const a = ENGINES.score.advise(f({ failed_test_streak: 2 })); // p about 0.69
+  const p = probability(f({ failed_test_streak: 2 }));
+  assert.ok(p >= 0.5 && p < 0.8 && a.tier === "strong" && a.confidence < 0.6, String(p));
 });
