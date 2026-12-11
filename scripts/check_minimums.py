@@ -20,6 +20,16 @@ SEPARATOR = re.compile(r"(&&|\|\||;|\n|\|)")
 PREFIX = re.compile(r"^\s*(\(\s*)?((\w+=\S*|time|timeout\s+\S+|uv run|poetry run)\s+)*")
 
 
+def flat(r, policy):
+    """A decision.v2 record (plugin/record.ts) in the field names this checker reads."""
+    if r.get("schema") != "decision.v2":
+        return r
+    rules = [x for x in r["policy"]["floor"]["rules"] if x != "RETRY_MIN"]  # the plugin's M1 / M2 claim
+    return {**r, "failed_model": r["failed"]["model"], "failed_error": r["failed"]["error"], "policy_sha256": r["policy"]["sha256"],
+            "edited_paths": r["evidence"]["edited_paths"], "test_runs": r["evidence"]["test_runs"], "chosen_model": r["chosen"]["model"],
+            "minimum": {"model": policy["models"][policy["floors"]["minimum_tier"]]["id"] if rules else None, "rules": rules}}
+
+
 def sensitive(path, policy):
     rule = policy["floors"]["M1_sensitive_paths"]
     parts = [p for p in path.replace("\\", "/").split("/") if p not in ("", ".")]
@@ -67,6 +77,9 @@ def check(records, policy, policy_sha256):
            "below_minimum": [], "claim_mismatch": [], "invalid": []}
     tier = {policy["models"][t]["id"]: i for i, t in enumerate(policy["tier_order"])}  # schema 2
     history = {}
+    if not records:
+        out["invalid"].append(["", "", None, "no records (an empty file proves nothing)"])
+    records = [flat(r, policy) for r in records]
     for r in sorted(records, key=lambda r: (str(r.get("run_id")), str(r.get("task_id")), r.get("seq", 0))):
         key = (r.get("run_id"), r.get("task_id"))
         where = [*key, r.get("seq")]

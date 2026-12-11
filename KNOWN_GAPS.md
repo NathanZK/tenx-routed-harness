@@ -136,9 +136,11 @@ Records and checking:
 
 - A duplicate key in the policy file is accepted and the later value wins, silently; `ignored_keys` is always
   empty.
-- A compaction request leaves no usage record. A failed request records zeros. When a provider reports no cached
-  count, Pi's `cacheRead` is 0: only `provider_usage` shows what was actually said.
-- No plugin log is written, so no run can be eligible for prediction B.
-- `new_session` restarts `seq` under the same run id, which the checker then calls invalid.
-- The checker passes an empty file, a deleted record, omitted evidence, and a call without a minimum that did
+- Fixed in #105 (tested with simulated payloads only, no live run yet): a compaction request now has a usage row
+  (`kind: "compaction"`); a failed request has `usage: null` and `usage_error`; `router.log` exists; `run_id` carries
+  pid and start time so `seq` cannot repeat; the checker rejects an empty file. When a provider reports no cached
+  count, Pi's `cacheRead` is 0: only `provider_raw` shows what was actually said.
+- The provider usage fixtures in `plugin/fixtures/usage/` are SIMULATED. The real shapes still need one live capture
+  (owner's runbook); the compaction label rests on `session_before_compact`, untested against real Pi.
+- The checker still passes a deleted record, omitted evidence, and a call without a minimum that did
   not go to the run's default.

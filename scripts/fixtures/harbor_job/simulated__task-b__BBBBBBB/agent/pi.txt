@@ -1,0 +1,2 @@
+{"type":"session","version":3}
+{"type":"message_end","message":{"role":"assistant","stopReason":"error","errorMessage":"fetch failed: ECONNRESET (simulated)"}}

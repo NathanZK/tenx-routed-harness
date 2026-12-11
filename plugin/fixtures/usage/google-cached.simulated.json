@@ -1,0 +1,7 @@
+{
+  "_simulated": "SIMULATED payload shaped like a Gemini streamGenerateContent final chunk (event.data). Not captured from a live call; a live capture is in the owner's runbook.",
+  "candidates": [{ "finishReason": "STOP" }],
+  "usageMetadata": { "promptTokenCount": 41210, "cachedContentTokenCount": 40000, "candidatesTokenCount": 212, "thoughtsTokenCount": 300, "totalTokenCount": 41722 },
+  "modelVersion": "gemini-4-hydrogen",
+  "responseId": "SIMULATED-google-1"
+}

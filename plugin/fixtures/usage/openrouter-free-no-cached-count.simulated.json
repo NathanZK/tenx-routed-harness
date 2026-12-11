@@ -1,0 +1,5 @@
+{
+  "_simulated": "SIMULATED payload: a :free call whose usage carries no prompt_tokens_details (cached count unknown).",
+  "id": "SIMULATED-or-2",
+  "usage": { "prompt_tokens": 2600, "completion_tokens": 120, "total_tokens": 2720, "cost": 0 }
+}

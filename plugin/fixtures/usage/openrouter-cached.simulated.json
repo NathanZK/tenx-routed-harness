@@ -1,0 +1,13 @@
+{
+  "_simulated": "SIMULATED payload shaped like an OpenRouter chat-completions final chunk (event.data). Not captured from a live call.",
+  "id": "SIMULATED-or-1",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "usage": {
+    "prompt_tokens": 20500,
+    "completion_tokens": 640,
+    "total_tokens": 21140,
+    "prompt_tokens_details": { "cached_tokens": 19000 },
+    "completion_tokens_details": { "reasoning_tokens": 400 },
+    "cost": 0
+  }
+}

@@ -43,22 +43,27 @@ flowchart LR
 | Providers | Pi built-ins, configuration only | Documented |
 | Evaluation | Harbor runs A–F; outputs in `runs/`, records in `traces/` | Proposed; Harbor part Verified |
 
-## Decision record (written by `plugin/`; seen with stand-in models only)
+## Decision record v2 (written by `plugin/`; seen with simulated stand-ins only)
 
-One JSON line per routed request, in `traces/`. It holds the evidence for the minimum-tier rules (`DECISIONS.md`
-D13), so `scripts/check_minimums.py` can recompute them. The plugin adds `default_model`, `pinned` (routing
-switched off) and `git_error`. Other fields R3 and R8 require (engine inputs and output,
-stay and switch estimates, actual usage, outcome) are added to the same line.
+One JSON line per routed request in `decisions.jsonl` (`$ROUTER_TRACE_DIR`, `/logs/agent/router/` in Harbor), written
+**before** the call. The provider's usage goes to `usage.jsonl` (keyed by `run_id`, `seq`); `scripts/collect_run.py`
+joins the two with Harbor's reward into `traces/<bucket>/<config>/<task>/<attempt>.jsonl` and validates against
+`traces/schema/decision.v2.json`. `scripts/check_minimums.py` reads v2 and recomputes M1 and M2.
+`plugin/replay.ts <policy> '<glob>'` re-runs `decide()` over recorded inputs.
 
 | Field | Content |
 |---|---|
-| `run_id`, `task_id`, `seq` | which run and task; request order within the task |
-| `reason`, `failed_model`, `failed_error` | from Pi's `route()` request |
-| `policy_sha256` | hash of `routing-policy.json` as loaded |
-| `edited_paths` | every file edited so far: `{path, source, tool_call_id}`; `path` relative to the repository root; `source` is `edit`, `write` or `git` |
-| `test_runs` | every shell test run so far: `{tool_call_id, command, exit_code}` (the checker decides which commands are tests) |
-| `minimum` | what the plugin applied: `{model, rules}` |
-| `chosen_model` | model the request was routed to |
+| `schema`, `run_id`, `config`, `task_id`, `attempt`, `seq`, `ts`, `level` | identity; `run_id` = `$ROUTER_RUN_ID:pid:start`, so `seq` is unique under it |
+| `reason`, `failed{model,error}` | from Pi's `route()` request |
+| `engine{name,version,inputs,output,error,ms}` | the engine's `Features` in and its advice out (output null with `error` when it failed) |
+| `signals{S1..S4,active}` | run signals at decision time |
+| `policy{sha256,version,rules_fired,deciding_rule,floor,overridden,pinned,ms,inputs}` | `inputs` is the whole `decide()` input, so replay is exact |
+| `previous`, `chosen{model,effort,tier,switched}` | model before and after |
+| `estimate{prefix_tokens,cache_warm,stay_usd_ref,switch_usd_ref,payback_calls,cache_reset,null_reason,...}` | #54; null with a reason on call 1 |
+| `evidence{edited_paths,test_runs,git_error,start_sha}` | M1/M2 evidence |
+| joined: `usage`, `usage_missing_reason`, `usage_error`, `estimate_error`, `outcome`, `infra_failure` | `usage{kind,input_uncached,input_cached,cache_write,output,reasoning,provider_raw,latency_ms,ttfb_ms,cost_paid_usd,cost_ref_usd,source}`; billed output = `output + reasoning`; `usage` is null (never zeros) when the request failed or none was reported |
+
+Also in the trace dir: `policy.jsonl` (the loaded policy), `router.log` (one line per hook error or warning).
 
 Collection: successful `edit` and `write` calls from tool events; files changed by shell commands from
 `git status` run through `pi.exec` before each decision (files already dirty at session start are left out);

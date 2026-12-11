@@ -1,0 +1,5 @@
+{
+  "_simulated": "SIMULATED payload: Gemini final chunk with no cachedContentTokenCount (cache cold or below the minimum).",
+  "usageMetadata": { "promptTokenCount": 3050, "candidatesTokenCount": 90, "totalTokenCount": 3140 },
+  "responseId": "SIMULATED-google-2"
+}
