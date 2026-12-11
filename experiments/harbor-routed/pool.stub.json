@@ -1,0 +1,52 @@
+{
+  "strong": {
+    "id": "stubB/stub-b",
+    "provider": "stubB",
+    "efforts": [
+      "medium",
+      "high"
+    ],
+    "effort_change_resets_cache": false,
+    "cache_ttl_s": 300,
+    "min_cacheable": 4096,
+    "reference": {
+      "input": 1.5,
+      "output": 7.5,
+      "cacheRead": 0.075,
+      "cacheWrite": 0
+    },
+    "paid": {
+      "input": 0,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "source": "stand-in, invented numbers",
+    "date": "2026-12-12"
+  },
+  "cheap": {
+    "id": "stubA/stub-a",
+    "provider": "stubA",
+    "efforts": [
+      "medium",
+      "high"
+    ],
+    "effort_change_resets_cache": false,
+    "cache_ttl_s": 300,
+    "min_cacheable": 4096,
+    "reference": {
+      "input": 0.3,
+      "output": 1.2,
+      "cacheRead": 0.06,
+      "cacheWrite": 0
+    },
+    "paid": {
+      "input": 0,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "source": "stand-in, invented numbers",
+    "date": "2026-12-12"
+  }
+}

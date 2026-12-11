@@ -8,14 +8,14 @@
 // request.state. Pi rebuilds extensions on /reload, /new, /resume and /fork, so a route() that sees a state it did not
 // write itself restores from it. Evidence from tool calls after the last route() of a killed process is re-found
 // through git (diff against the restored start sha), not from state. `direct` requests get no state and change nothing.
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join, relative, resolve } from "node:path";
 import { fresh, isWarm, type ModelCache } from "./cache.ts";
 import { features, getEngine, type Engine } from "./engine.ts";
 import { estimate } from "./estimate.ts";
-import { POOL } from "./prices.ts";
+import { POOL as PRODUCTION_POOL } from "./prices.ts";
 import { explain, receipt } from "./explain.ts";
 import { defaultSpawn, register as registerSubtask, type Spawner } from "./subtask.ts";
 import { extractRaw, normalise, paidCost, refCost } from "./usage.ts";
@@ -23,7 +23,10 @@ import { decide, loadPolicy, noteCallOn } from "./policy.ts";
 import { requiredRules, type Edit, type TestRun } from "./rules.ts";
 import { activeSignals, initial, reduce, type SignalEvent } from "./signals.ts";
 
-const POLICY_FILE = new URL("../routing-policy.json", import.meta.url);
+// Repo layout: plugin/index.ts next to ../routing-policy.json. Installed layout (scripts/install-plugin.sh):
+// <agent>/extensions/router/index.ts next to <agent>/routing-policy.json.
+const POLICY_FILE = [new URL("../routing-policy.json", import.meta.url), new URL("../../routing-policy.json", import.meta.url)]
+  .find((u) => existsSync(u)) ?? new URL("../routing-policy.json", import.meta.url);
 
 export default function (pi: any) {
   build(pi);
@@ -32,6 +35,11 @@ export default function (pi: any) {
 /** The plugin proper. `opts` exists for tests: a fake environment, clock and engine. */
 export function build(pi: any, opts: { env?: Record<string, string | undefined>; now?: () => number; engine?: Engine; stderr?: (s: string) => void; spawn?: Spawner } = {}) {
   const env = opts.env ?? process.env;
+  // Test-only: stand-in model ids for runs with no real provider (experiments/harbor-routed). Honoured only with ROUTER_TEST=1,
+  // recorded in policy.jsonl and in every decision record. Production validation (pool = plugin/prices.ts) is otherwise unchanged.
+  const testPoolFile = env.ROUTER_TEST === "1" ? env.ROUTER_TEST_POOL_FILE : undefined;
+  const POOL = (testPoolFile ? JSON.parse(readFileSync(testPoolFile, "utf8")) : PRODUCTION_POOL) as typeof PRODUCTION_POOL;
+  const testInfo = testPoolFile ? { test: { pool_file: testPoolFile, note: "stand-in pool, not production prices" } } : {};
   const now = opts.now ?? Date.now;
   const engine = opts.engine ?? getEngine(env.ROUTER_ENGINE); // an unknown name throws: Pi stops at load
   const traces = env.ROUTER_TRACE_DIR || join(homedir(), ".pi", "router-traces");
@@ -51,13 +59,13 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
 
   let loaded: ReturnType<typeof loadPolicy>;
   try {
-    loaded = loadPolicy(readFileSync(env.ROUTER_POLICY_FILE || POLICY_FILE, "utf8"));
+    loaded = loadPolicy(readFileSync(env.ROUTER_POLICY_FILE || POLICY_FILE, "utf8"), POOL);
   } catch (error) {
     write("policy.jsonl", { loaded: false, error: String(error) });
     throw error; // no policy, no router: never route without the minimum rules
   }
   const { policy, sha256 } = loaded;
-  write("policy.jsonl", { loaded: true, policy_sha256: sha256, policy_version: policy.version, engine: engine.name, engine_version: engine.version, ignored_keys: [], policy });
+  write("policy.jsonl", { loaded: true, policy_sha256: sha256, policy_version: policy.version, engine: engine.name, engine_version: engine.version, ignored_keys: [], ...testInfo, policy });
 
   let edits: Edit[] = [];
   let testRuns: TestRun[] = [];
@@ -312,7 +320,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
       if (engine_error) log("WARN", `seq ${seq + 1}: engine error: ${engine_error}`);
       if (git_error && git_error !== warnedGit) log("WARN", `seq ${seq + 1}: ${(warnedGit = git_error)}`); // once per distinct error
       last = {
-        schema: "decision.v2", config, attempt, seq: ++seq, ts: new Date(now()).toISOString(), level: level(), parent: parentLink(), reason: request.reason,
+        schema: "decision.v2", ...testInfo, config, attempt, seq: ++seq, ts: new Date(now()).toISOString(), level: level(), parent: parentLink(), reason: request.reason,
         failed: { model: request.failed ? `${request.failed.model.provider}/${request.failed.model.id}` : null, error: request.failed?.message?.errorMessage ?? null },
         engine: { name: engine.name, version: engine.version, inputs: f, partial, output: advice && { tier: advice.tier, effort: advice.effort, confidence: advice.confidence, reason: advice.reason }, error: engine_error, ms: engine_ms },
         signals: { S1: f.failed_commands_recent, S2: f.failed_test_streak, S3: f.max_edits_same_file, S4: f.turns_since_progress, active: step_up },
@@ -353,7 +361,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         const policy_ms = performance.now() - tp;
         const price = pool[d.tier]?.reference;
         const rec = {
-          schema: "decision.v2", config, attempt, seq: ++seq, ts: new Date(now()).toISOString(), level: "subtask", parent: { run_id, seq: last?.seq ?? 0 }, reason: "subtask",
+          schema: "decision.v2", ...testInfo, config, attempt, seq: ++seq, ts: new Date(now()).toISOString(), level: "subtask", parent: { run_id, seq: last?.seq ?? 0 }, reason: "subtask",
           failed: { model: null, error: null }, spec_tokens,
           engine: { name: engine.name, version: engine.version, inputs: f, partial: false, output: advice && { tier: advice.tier, effort: advice.effort, confidence: advice.confidence, reason: advice.reason }, error: engine_error, ms: engine_ms },
           signals: { S1: 0, S2: 0, S3: 0, S4: 0, active: [] },
