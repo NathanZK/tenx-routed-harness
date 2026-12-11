@@ -62,10 +62,20 @@ above is kept as history. The M1 same-command-commit defect is fixed in `plugin/
 still disclosed, not fixed: git-ignored files, non-git directory, resumed sessions, piped or `bash -c` test commands.
 The step-up and step-down sections are empty stubs until #104, which re-freezes again with a new hash.
 
+Update (review fixes): resumed sessions are no longer a gap for the router's own evidence. Edits, test runs, start sha and tier history
+are returned as router `state` and restored from `request.state` after /reload, /new, /resume and /fork. What remains: tool calls
+made after the last `route()` of a process that died are re-found only through git, not from state. The policy file is unchanged
+by the review fixes, so the hash above stands.
+
 **Re-frozen again 12 December 2026 (#104), schema 2, version 2.1.0:** SHA-256
 `8bf8760fe80e998937f715a8e39ddbe81365ef945997a0c00a74e2ebf80de664`. Reason: step-up (S1 to S4 thresholds) and step-down (D1) sections filled in, as the brief
 requires (R6); M1, M2 and every other value are unchanged from 2.0.0. Disclosed gap: a test command piped to `tail` hides
 S2 and M2 (unknown result); S1, S3 and S4 still apply.
+
+**Re-frozen 12 December 2026 (review fixes), schema 2, version 2.1.1:** SHA-256
+`7fc4e05586e3b94f1c8568d17fb64b3ad21874fef1e550d82c3f4ea7308c1f52`. Reason: S3 counted edits to one file for the whole task and never reset, so step-down could be dead after four edits
+to one file; it now counts the same path within the last 10 successful edits (`S3_repeated_edits.window` added). Nothing else in
+the file changed. The 2.1.0 hash above is kept as history.
 
 From this point:
 

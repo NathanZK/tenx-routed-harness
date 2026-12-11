@@ -1,11 +1,11 @@
-# Routing policy (version 2.1.0)
+# Routing policy (version 2.1.1)
 
 The rules live in one file, `routing-policy.json`. A small program (the *engine*) suggests which model to use and how hard it
 should think. **The suggestion is only advice.** The policy checks it against the rules below, and the rules win. Nothing the
 task says can lower a call below a floor, because floors are decided from what the plugin sees (files changed, test results),
 never from the engine's reason text or the task text.
 
-There are two models: **strong** (`google/gemini-4-hydrogen`, about 5x the price of cheap on input and 6x on output) and
+There are two models: **strong** (`google/gemini-4-hydrogen`, about 5x the price of cheap on input and 6.25x on output) and
 **cheap** (`nvidia/nemotron-3-ultra-550b-a55b:free`). Both are free to us; the prices below are the published ones, used to
 report cost "as if paid".
 
@@ -21,24 +21,26 @@ report cost "as if paid".
 | Id | In plain words | Why it exists |
 |---|---|---|
 | `OFF` | Routing is off: use strong, ignore everything else. | A safe switch for the person running it. |
-| `E_LOWCONF` | The engine is less than 60% sure: use the default tier instead. | A shaky guess should not move us. |
 | `E_FAIL` | The engine crashed or took over 50 ms: use the default tier. | A broken engine must not stop or steer the run. |
 | `E_INVALID` | The engine named a model or level that is not allowed: use the default tier. | The engine cannot pick a model outside the list. |
+| `E_LOWCONF` | The engine is less than 60% sure: use the default tier instead. | A shaky guess should not move us. |
 | `SU:S1` | Step up: 3 of the last 5 shell commands failed (test runs, and `grep`-style "no match" exits, do not count). | Repeated trouble is a reason for the stronger model. One failed command is normal. |
 | `SU:S2` | Step up: 2 test runs in a row failed. | Tests keep failing. (The M2 floor is stricter: it also holds the tier.) |
-| `SU:S3` | Step up: the same file was successfully edited 4 times. | Going round in circles. |
+| `SU:S3` | Step up: the same file appears 4 times among the last 10 successful edits (older edits age out, so the signal can clear). | Going round in circles. |
 | `SU:S4` | Step up: 6 turns without progress (a test going from fail to pass, or a new file edited, is progress). | Stuck. |
 | `SD` | Step down: on strong, no signal active, no floor, and the last test passed or 3 calls in a row had no signal: go back to cheap. | Do not pay for strong once the trouble has passed. The cooldown below still applies. |
 | `NS_COOLDOWN` | Do not change model within 2 calls of the last change. | Stops flip-flopping. |
 | `NS_PRICE` | Do not switch if the switch would cost more than 3 times staying, while the cache is warm. | A switch throws away the cached prompt. Needs cost estimates; until they exist, only the cooldown applies. |
-| `CEIL` | If the task has cost more than $1.00 (published prices) go to cheap. | A spending limit per task. |
-| `LAT` | If a model's median call time over the last 5 calls is over 30 seconds, prefer the other one. | A speed target. |
+| `CEIL` | If the task has cost more than $1.00 (published prices) go to cheap. | A spending limit per task. **Inactive until cost estimates exist (#54):** with no estimate the rule is skipped. |
+| `LAT` | If a model's median call time over the last 5 calls is over 30 seconds, prefer the other one. Not applied while a step-up signal is active; it obeys the same cooldown as any switch (inside it, `NS_COOLDOWN` is recorded instead); and a model's timings are forgotten after 5 calls made on the other model, so old slowness cannot steer later. | A speed target that must not fight the stuck-run signals or flip-flop. |
 | `M1` | Floor: if a file with a sensitive word in its path (payment, auth, password, jwt, access_token ...) was changed in the task, use strong. | Mistakes in money and login code cost the most. |
 | `M2` | Floor: if the last two test runs both failed, use strong. | The cheap model is stuck. |
 | `RETRY_MIN` | Floor: a retry of a call that had a floor keeps that floor. | A failed call must not be retried on a weaker model. |
 
-A step-up that is only advice-sized (cooldown, price) can be delayed; a floor never is. Floors are applied **last**, so nothing above can undo them. Last step: the thinking level is the engine's if allowed for
-the chosen model, otherwise the model's default.
+A step-up that is only advice-sized (cooldown, price) can be delayed; a floor never is.
+`/route off` pins strong, but a floor still raises it if the pinned tier were ever below the minimum (the loader refuses such a policy).
+Floors are applied **last**, so nothing above can undo them. Last step: the thinking level is the engine's if the engine's advice was accepted and the level is allowed for
+the chosen model, otherwise the model's default (a rejected advice contributes nothing; a changed level is recorded as `effort_clamped`).
 
 ## Numbers and their reasons
 The numbers (signal thresholds 3 of 5, 2, 4, 6; step-down 3 calm calls; cost ceiling 1.00, latency 30 s over 5 calls, engine confidence 0.6, 2 calls between switches, ratio 3.0) are

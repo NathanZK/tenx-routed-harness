@@ -15,7 +15,7 @@ export const score: Engine = {
   version: createHash("sha256").update(JSON.stringify({ W, B })).digest("hex").slice(0, 12),
   advise(f: Features) {
     const p = probability(f);
-    return { tier: p >= 0.5 ? "strong" : "cheap", effort: p >= 0.8 ? "high" : "medium", confidence: Math.abs(p - 0.5) * 2,
+    return { tier: p >= 0.5 ? f.tiers.at(-1)! : f.tiers[0], effort: p >= 0.8 ? "high" : "medium", confidence: Math.abs(p - 0.5) * 2,
       engine: "score", reason: `p=${p.toFixed(3)}` };
   },
 };
