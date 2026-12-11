@@ -1,0 +1,17 @@
+{
+ "_simulated": true,
+ "task_name": "simulated/simulated__t1",
+ "verifier_result": {
+  "rewards": {
+   "reward": 1.0
+  }
+ },
+ "exception_info": null,
+ "agent_result": {
+  "n_input_tokens": 10000,
+  "n_cache_tokens": 0,
+  "n_output_tokens": 500
+ },
+ "started_at": "2026-12-12T10:00:00Z",
+ "finished_at": "2026-12-12T10:05:00Z"
+}

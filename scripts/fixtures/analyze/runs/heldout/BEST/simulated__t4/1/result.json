@@ -1,0 +1,16 @@
+{
+ "_simulated": true,
+ "task_name": "simulated/simulated__t4",
+ "verifier_result": null,
+ "exception_info": {
+  "exception_type": "RuntimeError",
+  "message": "simulated"
+ },
+ "agent_result": {
+  "n_input_tokens": 0,
+  "n_cache_tokens": 0,
+  "n_output_tokens": 0
+ },
+ "started_at": "2026-12-12T10:00:00Z",
+ "finished_at": "2026-12-12T10:05:00Z"
+}

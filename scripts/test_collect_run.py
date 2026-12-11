@@ -113,6 +113,14 @@ def test_a_subtask_record_is_linked_to_its_parent_call(tmp_path):
     assert collect_run.validate(sub) == []
 
 
+def test_plain_run_without_router_keeps_result_only(tmp_path):
+    job = tmp_path / "job"
+    shutil.copytree(JOB / "simulated__task-a__AAAAAAA", job / "simulated__task-a__AAAAAAA")
+    shutil.rmtree(job / "simulated__task-a__AAAAAAA/agent/router")
+    collect_run.collect(job, "smoke", "A", 1, tmp_path / "out")
+    assert (tmp_path / "out/runs/smoke/A/task-a/1/result.json").exists() and not (tmp_path / "out/traces").exists()
+
+
 # --- review fixes (w1/10b) ---
 def job_copy(tmp_path):
     job = tmp_path / "job"

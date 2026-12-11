@@ -1,0 +1,2 @@
+{"chosen": {"model": "google/gemini-4-hydrogen", "switched": false}, "engine": {"ms": 2}, "policy": {"ms": 1}, "usage": {"kind": "call", "input_uncached": 1000, "input_cached": 0, "cache_write": 0, "output": 100, "reasoning": 0, "latency_ms": 2000, "cost_paid_usd": 0, "cost_ref_usd": 0}}
+{"chosen": {"model": "google/gemini-4-hydrogen", "switched": true}, "engine": {"ms": 2}, "policy": {"ms": 1}, "usage": {"kind": "call", "input_uncached": 100, "input_cached": 900, "cache_write": 0, "output": 50, "reasoning": 0, "latency_ms": 1000, "cost_paid_usd": 0, "cost_ref_usd": 0}}

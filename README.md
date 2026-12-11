@@ -61,7 +61,25 @@ This copies the plugin into `<agent-dir>/extensions/router/` and `routing-policy
 `<agent-dir>/`. Pi loads it by itself; select the virtual model with `--model router/auto` (`ROUTER_POLICY_FILE` overrides the policy path).
 Versions: Pi `@earendil-works/pi-coding-agent` 1.8.0, Harbor 0.28.0, Harbor agent adapter `pi` (`-a pi --ak version=1.8.0 -m router/auto`).
 The plugin in a Harbor run, against stand-in providers: `experiments/harbor-routed/run.sh`. Verification with real providers is in the
-owner's runbook. The run commands for configurations A to F are issue #108 and do not exist yet.
+owner's runbook.
+
+## Run a configuration
+
+```bash
+scripts/run-config.sh <A|B|D|E|F|BEST> tasks/tuning.txt [n_attempts] [--bucket tuning|heldout|smoke] [--dry-run]
+```
+
+`--dry-run` prints the Harbor commands. Each real job is collected into `runs/<bucket>/<config>/<task>/<n>/` (and `traces/` for D/E/BEST).
+`BEST` is the configuration named by `BEST_CONFIG=` in [DECISIONS.md](DECISIONS.md) (D23). Held-out (owner only, after merge, 15 jobs, resumable):
+
+```bash
+scripts/run-heldout.sh --dry-run
+scripts/run-heldout.sh
+python3 scripts/analyze.py --heldout --write-results RESULTS.md
+```
+
+Protocol and quota: [PROTOCOL.md](PROTOCOL.md). Tuning list and its rule: [TUNING.md](TUNING.md); tuning tables:
+`python3 scripts/analyze.py --tuning` (writes `TUNING_RESULTS.md`). Tests: `python3 -m pytest scripts -q`.
 
 ## Traces
 
