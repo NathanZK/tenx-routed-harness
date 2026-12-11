@@ -1,0 +1,31 @@
+LiteLLM could not resolve model 'router/auto'; passing it unchanged to the agent. For an OpenAI-compatible endpoint, use openai/<model-id> with OPENAI_API_KEY and OPENAI_BASE_URL. Use --api-format if supported, or --api-key-name and --base-url to override the connection.
+Tip: There are many benchmarks available in Harbor's registry.
+Run `harbor datasets list` to see all available datasets.
+
+LiteLLM could not resolve model 'router/auto'; passing it unchanged to the agent. For an OpenAI-compatible endpoint, use openai/<model-id> with OPENAI_API_KEY and OPENAI_BASE_URL. Use --api-format if supported, or --api-key-name and --base-url to override the connection.
+  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:03:03 0:00:00
+adhoc • pi • router/auto
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 0.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 3m 3s
+Results written to 
+/Users/nathankebede/Desktop/tenxStory/rh-harbor-spike/evidence/switch-test/metho
+d-a/jobs/2026-12-12__01-39-04/result.json
+Inspect results by running `harbor view 
+/Users/nathankebede/Desktop/tenxStory/rh-harbor-spike/evidence/switch-test/metho
+d-a/jobs`
+Share results by running `harbor upload 
+/Users/nathankebede/Desktop/tenxStory/rh-harbor-spike/evidence/switch-test/metho
+d-a/jobs/2026-12-12__01-39-04`
+

@@ -34,8 +34,17 @@ built in. A key is enough. Credentials: `--api-key`, `auth.json`, `models.json`,
 ## Model switching
 
 `setModel()` updates agent state; the loop takes `agent.state.model` before the next request, so a mid-run
-change **should** apply at the next call. A virtual model returns the physical model per request. The
-assignment requires this to be **tested**; it has not been.
+change **should** apply at the next call. A virtual model returns the physical model per request.
+
+**Verified with stand-in providers** (scripted OpenAI-compatible servers, not models; Pi 1.8.0, Harbor 0.28.0): a switch made by
+the virtual model's `route()` or by `pi.setModel()` from a `turn_end` handler is served at the very next call (never mid-call).
+Method: each stub server logs every request it receives; the requested model (decision record, `route()` event) is compared
+call by call with the server that got the request and Pi's `message_end` provider/model. Evidence: `evidence/switch-test/`
+(`FINDINGS.md`, both methods) and, with the real plugin and its policy making the switch, `evidence/harbor-routed/` and
+`evidence/harbor-routed/jobs/2026-12-12__02-13-25/task__KPbmon4/agent/router/` (E11 in EXPERIMENTS.md). Also observed: `-m router/auto` is accepted by Harbor's `pi` adapter without a
+key (never pass `--base-url`), mounted `models.json` and `settings.json` are honoured, `reasoning_content` is replayed only to the
+model that produced it, and compaction fires (E12). **Not verified:** real providers, Gemini to OpenAI replay (thought signatures,
+tool-call id rewriting), cache effects of a switch; those are in the owner's live runbook.
 
 ## Context and compaction
 
@@ -72,8 +81,8 @@ default). Pin `cost` in `models.json` so catalogue refreshes cannot change price
 
 ## Tests still required
 
-Done: an extension loads in a Harbor run (E8). Not run: mid-run switch · effort change and cache · cross-provider replay in a tool
-loop · compaction event and cache reset · usage against provider dashboards · errors and retries.
+Done (stand-ins): an extension loads in a Harbor run (E8); the real plugin loads in Harbor and switches at the next call (E11); compaction event (E12). Not run: real-provider
+switch · effort change and cache · cross-provider replay in a tool loop (Gemini to OpenAI) · cache reset after compaction (`cacheRead` on a real provider) · usage against provider dashboards · errors and retries.
 
 ## `--model` and the `:free` suffix
 

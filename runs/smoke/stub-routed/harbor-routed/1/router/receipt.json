@@ -1,0 +1,29 @@
+{
+ "receipt_source": "plugin",
+ "task_id": null,
+ "config": "stub-routed",
+ "calls": 7,
+ "switches": 2,
+ "usage_missing": 0,
+ "model_mix": {
+  "stubA/stub-a": {
+   "calls": 5,
+   "input_uncached": 9681,
+   "input_cached": 0,
+   "output": 50
+  },
+  "stubB/stub-b": {
+   "calls": 2,
+   "input_uncached": 3801,
+   "input_cached": 0,
+   "output": 20
+  }
+ },
+ "cost_paid_usd": 0,
+ "cost_ref_usd": 0.0088158,
+ "cache_hit_rate": 0,
+ "cache_hit_rate_note": "all calls counted",
+ "pinned_A_estimate_usd": 0.004530075,
+ "pinned_A_estimate_label": "ESTIMATE: same tokens repriced at Stub B; assumes the same calls and cache hits",
+ "decision_ms_total": 0.23033299999997325
+}

@@ -149,4 +149,5 @@ Records and checking:
 
 - Tested with a fake spawner only. No real child process was started: whether `pi` and the keys are on PATH inside Harbor, and whether `--model` accepts an id ending in `:free` unchanged, are unchecked.
 - The agent chooses whether to call `subtask`; the call rate is unknown until a real run.
-- The child's own calls are not routed (concrete model), and its usage is Pi's numbers, not the provider's raw payload.
+- The child is a routed process (`--model router/auto`), but only through a fake spawner that runs the plugin in-process: no real `pi` child was started, so `--model router/auto` with `-e` in a child, the shared trace files under concurrent appends, and whether a user-global install of the plugin loads twice in the child are unchecked.
+- The sub-task estimate assumes 600 output tokens and the parent's first-call prompt as the base request; its error is measured only when the child's calls all have usage.

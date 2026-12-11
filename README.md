@@ -51,6 +51,18 @@ docker build -t routed-harness/pi:1.8.0 pi
 
 Run Harbor only through `bin/harbor`. More: [ENVIRONMENT.md](ENVIRONMENT.md).
 
+## Install the plugin
+
+```bash
+scripts/install-plugin.sh ~/.pi/agent
+```
+
+This copies the plugin into `<agent-dir>/extensions/router/` and `routing-policy.json`, `models.json`, `settings.json` into
+`<agent-dir>/`. Pi loads it by itself; select the virtual model with `--model router/auto` (`ROUTER_POLICY_FILE` overrides the policy path).
+Versions: Pi `@earendil-works/pi-coding-agent` 1.8.0, Harbor 0.28.0, Harbor agent adapter `pi` (`-a pi --ak version=1.8.0 -m router/auto`).
+The plugin in a Harbor run, against stand-in providers: `experiments/harbor-routed/run.sh`. Verification with real providers is in the
+owner's runbook.
+
 ## Run a configuration
 
 ```bash

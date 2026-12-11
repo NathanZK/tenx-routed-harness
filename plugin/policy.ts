@@ -19,7 +19,7 @@ export type Policy = {
   no_switch: { min_calls_between_switches: number; max_switch_to_stay_cost_ratio: number; always_allow_when_cache_cold: boolean };
 };
 /** Every id that can appear in rules_fired. POLICY.md must explain each (a test checks). */
-export const RULE_IDS = ["OFF", "E_FAIL", "E_INVALID", "E_LOWCONF", "SU:S1", "SU:S2", "SU:S3", "SU:S4", "SD", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "RETRY_MIN"];
+export const RULE_IDS = ["OFF", "E_FAIL", "E_INVALID", "E_LOWCONF", "SU:S1", "SU:S2", "SU:S3", "SU:S4", "SD", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "INHERITED", "RETRY_MIN"];
 
 export type Advice = { tier: string; effort: string; confidence: number; engine: string; reason: string };
 export type Decision = {
@@ -41,6 +41,7 @@ export type Input = {
   cache_warm: boolean;
   switch_estimate: number | null;       // #54 fills these; null until then
   stay_estimate: number | null;
+  switch_steady_estimate?: number | null; // the target's cost once its own cache is warm; switch minus this is the cache loss
   spent_usd: number | null;             // reference cost so far in the task; null until #54
   next_call_usd: number | null;
   latency_median_s: Record<string, number | null>;
@@ -82,7 +83,7 @@ function noDuplicateKeys(text: string) {
 }
 
 /** Throws on any unknown, missing, duplicate or unusable key: a policy is applied whole or not at all. */
-export function loadPolicy(text: string): { policy: Policy; sha256: string } {
+export function loadPolicy(text: string, poolOverride?: Record<string, { id: string; efforts: readonly string[] }>): { policy: Policy; sha256: string } {
   const p = JSON.parse(text);
   noDuplicateKeys(text);
   exact("the file", p, ["schema", "version", "about", "models", "tier_order", "default_tier", "pinned_tier", "engine",
@@ -107,7 +108,7 @@ export function loadPolicy(text: string): { policy: Policy; sha256: string } {
     if (typeof m.id !== "string" || !m.id.includes("/") || !strings(m.efforts) || !m.efforts.includes(m.default_effort))
       throw new Error(`routing policy: models.${t} is unusable`);
     if (!m.efforts.every((e: string) => EFFORTS.includes(e))) throw new Error(`routing policy: models.${t} has an unknown effort`);
-    const pool = Object.values(POOL).find((x) => x.id === m.id);
+    const pool = Object.values(poolOverride ?? POOL).find((x) => x.id === m.id);
     if (!pool) throw new Error(`routing policy: models.${t}.id ${m.id} is not in the pool (plugin/prices.ts)`);
     if (!m.efforts.every((e: string) => (pool.efforts as readonly string[]).includes(e)))
       throw new Error(`routing policy: models.${t} has an effort its model does not offer`);
@@ -200,8 +201,11 @@ export function decide(policy: Policy, input: Input): Decision {
   const ns = policy.no_switch;
   if (input.prev_tier && tier !== input.prev_tier) {
     if (input.calls_on_tier !== null && input.calls_on_tier < ns.min_calls_between_switches) { tier = input.prev_tier; fired.push("NS_COOLDOWN"); }
-    else if (input.switch_estimate !== null && input.stay_estimate !== null && input.cache_warm &&
-      input.switch_estimate > ns.max_switch_to_stay_cost_ratio * input.stay_estimate) { tier = input.prev_tier; fired.push("NS_PRICE"); }
+    // The price gate is about losing a warm cache, so it looks at the cache loss only (switch now minus the target's warm steady cost),
+    // and never blocks a move to a higher tier: a step-up or a raise is wanted whatever the dearer model costs.
+    else if (rank(tier) <= rank(input.prev_tier) && input.cache_warm && input.switch_estimate != null && input.stay_estimate != null &&
+      input.switch_steady_estimate != null &&
+      input.switch_estimate - input.switch_steady_estimate > (ns.max_switch_to_stay_cost_ratio - 1) * input.stay_estimate) { tier = input.prev_tier; fired.push("NS_PRICE"); }
   }
 
   // 5. cost ceiling
