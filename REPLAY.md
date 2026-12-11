@@ -19,7 +19,31 @@ Method: read by hand from each record's `policy.inputs`: a switch is blocked whe
 Honesty note: before choosing this change I ran exploratory replays of other candidates (ratio 3.0 -> 5.0 and 1.0, cooldown 2 -> 1) and saw that they change no tier. I had not run this exact change before writing the numbers above.
 
 ## Result
-(second commit)
+Command (SIMULATED traces): `node --experimental-strip-types plugin/replay.ts routing-policy.next.json 'experiments/replay-sim/traces/smoke/D/*/1.jsonl'`
+
+```
+simulated:99546:1000000 #1: cheap -> cheap (ENGINE)
+simulated:99546:1000000 #2: cheap -> cheap (ENGINE)
+simulated:99546:1000000 #3: cheap -> cheap (ENGINE)
+simulated:99546:1000000 #4: strong -> cheap  CHANGED (NS_COOLDOWN)
+simulated:99546:1000000 #1: cheap -> cheap (ENGINE)
+simulated:99546:1000000 #2: cheap -> cheap (ENGINE)
+simulated:99546:1000000 #3: cheap -> cheap (ENGINE)
+simulated:99546:1000000 #1: cheap -> cheap (ENGINE)
+simulated:99546:1000000 #2: strong -> strong (ENGINE)
+simulated:99546:1000000 #3: cheap -> cheap (NS_COOLDOWN)
+changed decisions: 1 of 10
+reference cost recorded $0.023799; counterfactual $0.018521 (ESTIMATE: recorded tokens repriced at the counterfactual tier; the counterfactual call's real tokens are unknown)
+```
+
+Comparison with the prediction:
+
+| | predicted | replayed |
+|---|---|---|
+| changed decisions | 1 of 10 (task-a #4, strong -> cheap, NS_COOLDOWN) | 1 of 10 (task-a #4, strong -> cheap, NS_COOLDOWN) |
+| reference cost | about -22% ±3 pp from $0.0238 | $0.023799 -> $0.018521 (-22.2%) |
+
+The prediction held on these simulated traces. The cost is an ESTIMATE (recorded tokens repriced at the cheap tier); on real traces a cheaper tier may need more calls, so a match here says nothing about real runs.
 
 ## Owner step: the graded replay over real traces
 After the live D runs (not run here: no keys):
