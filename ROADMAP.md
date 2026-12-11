@@ -7,6 +7,24 @@ gives the order, the traceability and the open decisions.
 
 Labels: **Fact** (read or run, with source) · **Decision** (in `DECISIONS.md`) · **Assumption** · **Open**.
 
+## Update 12 December 2026: official held-out list and keyless implementation
+
+- **Fact:** the TenX programme team supplied the official held-out list: **five tasks** (HELDOUT.md, PR #115,
+  committed as received). This replaces the brief's "20 drawn tasks". The held-out evaluation is **A, B and Best on
+  each of the five tasks = 15 task/configuration runs**. Each run's Harbor output and decision records are committed.
+- **Owner's decision:** RESULTS.md reports **only** these official held-out runs. Tuning and development results
+  (if any) go to `TUNING_RESULTS.md`, not RESULTS.md.
+- **Owner's decision:** implementation is keyless. Tests use deterministic fakes and stand-in providers. The owner
+  supplies keys and runs every live provider check and all Harbor evaluations **after** reviewing and merging the
+  PRs (post-merge runbook, #100). No mocked run may be reported as a real Harbor evaluation or as model quality.
+- **Held-out separation:** no held-out task, file or result is opened for development, tuning or model choice.
+  The tuning list must not contain a held-out ID (a harness test enforces this). "Best" (D or E) is named in
+  DECISIONS.md **before** any held-out run, by a rule written before any live data exists (#109).
+- **Stack order:** #41 (Harbor and the live switch test) moves after #107, so Harbor checks the finished plugin.
+  Its stand-in-provider spike runs in parallel. Issue order is otherwise unchanged.
+- **Detectable drop with n = 5:** a 95% interval on a 5-task paired pass-rate difference spans most of ±100
+  points. RESULTS.md must say no pass-rate claim is possible at this size (#108 computes it).
+
 ## Deadline reality (read first)
 
 - **Final due Saturday 12 December 2026, 21:00 UTC** (Final document). At the time of writing, about 22 hours away.
@@ -81,7 +99,7 @@ stand-in model). I10's analysis code can be written against fixtures before any 
 | ≥2 models, ≥2 providers, ≥3× price gap (the PDF says on **both** input and output) | #39 |
 | Tuning set of about 20 from older windows, committed before tuning | #108 |
 | Configurations A, B, D, E, F (C optional, decided skip, D19) | #108 (commands), #109 (runs) |
-| Held-out: A, B, best; dated after the draw; nothing changed after the tag | #109 (tag, draw), #100 (runs) |
+| Held-out: A, B, Best on the **5 official tasks** (HELDOUT.md) = 15 runs; run files and decision records committed; RESULTS.md holds only these; dated after the list arrived; nothing changed after the tag | #108 (harness: exact IDs, A/B/Best), #109 (Best named, tag), #100 (owner runs post-merge; RESULTS.md) |
 | Pass rate; cost per passed task split cached/uncached/output; cache hit rate; latency p50/p90 per call; wall-clock per task incl. decision time; switches | #105 (raw), #108 (`analyze.py`) |
 | Paired comparisons vs A with 95% CIs; smallest detectable drop | #108 |
 | Costs at prices paid and repriced at a named reference model, labelled estimate | #108 (B5) |
