@@ -36,3 +36,8 @@ test("pi/models.json pins Hydrogen to the reference price", () => {
   assert.deepEqual(o.cost, POOL.strong.reference);
   assert.equal(o.promptCache.short, 300);
 });
+
+test("pi/settings.json turns cache warming off (promptCache.short would otherwise spend free quota)", () => {
+  const s = JSON.parse(readFileSync(new URL("../pi/settings.json", import.meta.url), "utf8"));
+  assert.equal(s.cacheWarming, "off");
+});
