@@ -365,7 +365,10 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
       };
       write("decisions.jsonl", last);
       decisions.push(last);
-      return direct ? { model, thinkingLevel: decision.effort } : { model, thinkingLevel: decision.effort, state: snapshot() };
+      if (direct) return { model, thinkingLevel: decision.effort };
+      const state = snapshot();
+      nonce = state.nonce; // Pi hands this state back on the next request; if it never matches, restore() rolls the run back every call
+      return { model, thinkingLevel: decision.effort, state };
     },
   });
 
