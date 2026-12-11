@@ -1,0 +1,19 @@
+{
+ "receipt_source": "collector",
+ "calls": 3,
+ "switches": 0,
+ "usage_missing": 1,
+ "model_mix": {
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "calls": 3,
+   "input_uncached": 1600,
+   "input_cached": 19000,
+   "output": 1140
+  }
+ },
+ "cost_paid_usd": 0,
+ "cost_ref_usd": 0.0029879999999999998,
+ "cache_hit_rate": 0.9223300970873787,
+ "pinned_A_estimate_usd": null,
+ "pinned_A_estimate_label": "ESTIMATE not computed by the collector: it needs the plugin's price table and cache model"
+}
