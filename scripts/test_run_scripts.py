@@ -38,7 +38,8 @@ def test_dry_run_every_config():
         r = run("scripts/run-config.sh", cfg, "tasks/heldout.txt", 1, "--bucket", "heldout", "--dry-run")
         assert r.returncode == 0, r.stderr
         lines = r.stdout.strip().splitlines()
-        assert len(lines) == 5 and all(l.startswith("bin/harbor run -t swe-rebench/") and "--base-url" not in l for l in lines)
+        assert len(lines) == 5 and all(l.startswith("bin/harbor run -d swe-rebench/swe-rebench-leaderboard -i ") and " -t " not in l and "--base-url" not in l for l in lines)
+        assert [l.split(" -i ")[1].split()[0].strip("'") for l in lines] == ["*" + t for t in OFFICIAL]  # the verified path, like tuning
     d = run("scripts/run-config.sh", "BEST", "tasks/heldout.txt", 1, "--dry-run").stdout
     assert "ROUTER_ENGINE=rules" in d  # BEST_CONFIG=D
     assert "ROUTER_ENGINE=score" in run("scripts/run-config.sh", "E", "tasks/tuning.txt", 1, "--dry-run").stdout
@@ -63,6 +64,10 @@ def test_freeze_guard_refuses_dirty_tree(tmp_path):
     (tmp_path / "plugin/x.ts").write_text("2\n")
     r = run("scripts/run-heldout.sh", cwd=tmp_path)
     assert r.returncode == 1 and "plugin/x.ts" in r.stderr and "harbor" not in r.stdout
+    g("commit", "-qam", "y")
+    (tmp_path / "scripts/run-config.sh").write_text((tmp_path / "scripts/run-config.sh").read_text() + "\n# edited\n")  # the runner is frozen too
+    r = run("scripts/run-heldout.sh", cwd=tmp_path)
+    assert r.returncode == 1 and "scripts/run-config.sh" in r.stderr and "harbor" not in r.stdout
 
 
 def test_injection_dry_run_uses_first_five_tuning_tasks():
@@ -72,3 +77,21 @@ def test_injection_dry_run_uses_first_five_tuning_tasks():
     assert r.stdout.count("make_injected.py") == 5 and r.stdout.count("harbor run -p") == 5
     assert all(t in r.stdout for t in first5)
     assert not any(t in r.stdout for t in select_tuning.ids(ROOT / "tasks/heldout.txt"))
+
+
+def test_infra_failure_rerun_is_attempt_2_and_keeps_attempt_1(tmp_path):
+    """RUNBOOK: scripts/run-config.sh <cfg> <file with the id> 2 --bucket heldout skips the attempt that has a result and runs attempt 2."""
+    for d in ("scripts", "bin"):
+        (tmp_path / d).mkdir()
+    shutil.copy(ROOT / "scripts/run-config.sh", tmp_path / "scripts/run-config.sh")
+    shutil.copy(ROOT / "DECISIONS.md", tmp_path / "DECISIONS.md")
+    (tmp_path / "bin/harbor").write_text('#!/usr/bin/env bash\necho "HARBOR $*"\n')
+    (tmp_path / "bin/harbor").chmod(0o755)
+    (tmp_path / "scripts/collect_run.py").write_text("import sys; print('COLLECT', *sys.argv[1:])\n")
+    (tmp_path / "ids.txt").write_text(OFFICIAL[2] + "\n")
+    done = tmp_path / "runs/heldout/A" / OFFICIAL[2] / "1"
+    done.mkdir(parents=True); (done / "result.json").write_text("{}")
+    r = run("scripts/run-config.sh", "A", "ids.txt", 2, "--bucket", "heldout", cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+    assert "skip A " + OFFICIAL[2] + " 1" in r.stdout and r.stdout.count("HARBOR") == 1
+    assert "--job-name heldout-A-" + OFFICIAL[2] + "-2 " in r.stdout and "--attempt 2" in r.stdout and (done / "result.json").exists()
