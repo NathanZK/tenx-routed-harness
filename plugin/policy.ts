@@ -82,7 +82,7 @@ function noDuplicateKeys(text: string) {
 }
 
 /** Throws on any unknown, missing, duplicate or unusable key: a policy is applied whole or not at all. */
-export function loadPolicy(text: string): { policy: Policy; sha256: string } {
+export function loadPolicy(text: string, poolOverride?: Record<string, { id: string; efforts: readonly string[] }>): { policy: Policy; sha256: string } {
   const p = JSON.parse(text);
   noDuplicateKeys(text);
   exact("the file", p, ["schema", "version", "about", "models", "tier_order", "default_tier", "pinned_tier", "engine",
@@ -107,7 +107,7 @@ export function loadPolicy(text: string): { policy: Policy; sha256: string } {
     if (typeof m.id !== "string" || !m.id.includes("/") || !strings(m.efforts) || !m.efforts.includes(m.default_effort))
       throw new Error(`routing policy: models.${t} is unusable`);
     if (!m.efforts.every((e: string) => EFFORTS.includes(e))) throw new Error(`routing policy: models.${t} has an unknown effort`);
-    const pool = Object.values(POOL).find((x) => x.id === m.id);
+    const pool = Object.values(poolOverride ?? POOL).find((x) => x.id === m.id);
     if (!pool) throw new Error(`routing policy: models.${t}.id ${m.id} is not in the pool (plugin/prices.ts)`);
     if (!m.efforts.every((e: string) => (pool.efforts as readonly string[]).includes(e)))
       throw new Error(`routing policy: models.${t} has an effort its model does not offer`);

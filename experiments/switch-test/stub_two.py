@@ -1,6 +1,6 @@
 """Scripted stand-in for a model, for the switch test. NOT A MODEL. One process per "provider".
 
-  python stub_two.py PORT NAME LOGFILE [--reasoning] [--big N]
+  python stub_two.py PORT NAME LOGFILE [--reasoning] [--big N] [--script JSON_LIST_OF_COMMANDS]
 
 Plays 5 bash tool calls, then a final text. A request without "tools" (a compaction summary) gets a short text.
 Every request is logged as one JSON line: seq, stub name, model, message roles, and the full messages.
@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 port, name, logfile = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 reasoning, big = "--reasoning" in sys.argv, int(sys.argv[sys.argv.index("--big") + 1]) if "--big" in sys.argv else 0
+script = json.loads(sys.argv[sys.argv.index("--script") + 1]) if "--script" in sys.argv else None  # list of bash commands, one per step
 lock, count = threading.Lock(), [0]
 
 
@@ -31,8 +32,8 @@ class Handler(BaseHTTPRequestHandler):
                     "messages": body["messages"]}) + "\n")
         if summary:
             delta, finish = {"role": "assistant", "content": f"STUB SUMMARY from {name}: earlier steps ran echo/seq commands."}, "stop"
-        elif step < 5:
-            cmd = f"echo step{step} served-by-{name}" if not big else f"seq 1 {big}"
+        elif step < (len(script) if script else 5):
+            cmd = script[step] if script else f"echo step{step} served-by-{name}" if not big else f"seq 1 {big}"
             delta = {"role": "assistant", "tool_calls": [{"index": 0, "id": f"call_{name}_{step}", "type": "function",
                      "function": {"name": "bash", "arguments": json.dumps({"command": cmd})}}]}
             if reasoning:
