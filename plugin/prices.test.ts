@@ -35,4 +35,5 @@ test("pi/models.json pins Hydrogen to the reference price", () => {
   const o = f.providers.google.modelOverrides["gemini-4-hydrogen"];
   assert.deepEqual(o.cost, POOL.strong.reference);
   assert.equal(o.promptCache.short, 300);
+  assert.equal(POOL.strong.cache_ttl_s, o.promptCache.short);
 });

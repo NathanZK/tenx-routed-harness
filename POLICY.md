@@ -30,7 +30,7 @@ report cost "as if paid".
 | `SU:S4` | Step up: 6 turns without progress (a test going from fail to pass, or a new file edited, is progress). | Stuck. |
 | `SD` | Step down: on strong, no signal active, no floor, and the last test passed or 3 calls in a row had no signal: go back to cheap. | Do not pay for strong once the trouble has passed. The cooldown below still applies. |
 | `NS_COOLDOWN` | Do not change model within 2 calls of the last change. | Stops flip-flopping. |
-| `NS_PRICE` | Do not switch if the switch would cost more than 3 times staying, while the cache is warm. | A switch throws away the cached prompt. Needs cost estimates; until they exist, only the cooldown applies. |
+| `NS_PRICE` | Do not switch if the switch would cost more than 3 times staying, while the cache is warm. | A switch throws away the cached prompt. The estimates come from the cache state and the pinned prices; on the first call there is none, so only the cooldown applies. |
 | `CEIL` | If the task has cost more than $1.00 (published prices) go to cheap. | A spending limit per task. |
 | `LAT` | If a model's median call time over the last 5 calls is over 30 seconds, prefer the other one. | A speed target. |
 | `M1` | Floor: if a file with a sensitive word in its path (payment, auth, password, jwt, access_token ...) was changed in the task, use strong. | Mistakes in money and login code cost the most. |
