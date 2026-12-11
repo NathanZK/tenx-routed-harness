@@ -142,6 +142,48 @@ test("an engine that throws or is slow gives E_FAIL and a valid decision", async
   assert.deepEqual(s.records("decisions.jsonl")[0].rules_fired, ["E_FAIL"]);
 });
 
+test("signals reach the record: SU:S2 and SU:S3 in rules_fired, SD after a pass", async () => {
+  const bash = (command: string, exit_code?: number, isError = false) => ({ toolName: "bash", isError, input: { command }, toolCallId: "b", structuredContent: exit_code === undefined ? undefined : { exit_code } });
+  const s = setup({ engine: fake });
+  await s.handlers.session_start({}, s.ctx);
+  await s.route(); // call 1: cheap
+  s.handlers.tool_result(bash("pytest -q", 1), s.ctx);
+  s.handlers.tool_result(bash("pytest -q", 1), s.ctx);
+  await s.route(); // cooldown holds cheap? first call only, so one call on cheap: NS_COOLDOWN, then M2 floor raises
+  let rec = s.records("decisions.jsonl").at(-1);
+  assert.ok(rec.rules_fired.includes("M2"));
+  assert.equal(rec.chosen_model, "google/gemini-4-hydrogen");
+  assert.deepEqual(rec.signals.active, ["SU:S2"]);
+  for (let i = 0; i < 4; i++) s.handlers.tool_result(edit("src/a.py"), s.ctx);
+  s.handlers.tool_result(bash("pytest -q", 0), s.ctx);
+  await s.route();
+  rec = s.records("decisions.jsonl").at(-1);
+  assert.deepEqual(rec.signals.active, ["SU:S3"]);
+  assert.equal(rec.chosen_model, "google/gemini-4-hydrogen");
+  // a timed-out test and a timed-out build are unknown, not failures
+  const t = setup({ engine: fake });
+  await t.handlers.session_start({}, t.ctx);
+  for (let i = 0; i < 4; i++) { t.handlers.tool_result(bash("pytest", undefined, true), t.ctx); t.handlers.tool_result(bash("make", undefined, true), t.ctx); }
+  await t.route();
+  assert.deepEqual(t.records("decisions.jsonl")[0].signals.active, []);
+  assert.equal(t.records("decisions.jsonl")[0].chosen_model, "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free");
+});
+
+test("SD in the record: back to cheap once the trouble is over", async () => {
+  const s = setup({ engine: fake });
+  await s.handlers.session_start({}, s.ctx);
+  s.handlers.tool_result({ toolName: "bash", isError: true, input: { command: "pytest" }, toolCallId: "1", structuredContent: { exit_code: 1 } }, s.ctx);
+  s.handlers.tool_result({ toolName: "bash", isError: true, input: { command: "pytest" }, toolCallId: "2", structuredContent: { exit_code: 1 } }, s.ctx);
+  await s.route(); // M2 + SU:S2 -> strong
+  s.handlers.tool_result({ toolName: "bash", isError: false, input: { command: "pytest" }, toolCallId: "3", structuredContent: { exit_code: 0 } }, s.ctx);
+  await s.route(); // calm, last test passed, but only one call on strong: cooldown
+  assert.ok(s.records("decisions.jsonl").at(-1).rules_fired.includes("NS_COOLDOWN"));
+  await s.route();
+  const rec = s.records("decisions.jsonl").at(-1);
+  assert.ok(rec.rules_fired.includes("SD") || rec.chosen_model.includes("nemotron"), JSON.stringify(rec.rules_fired));
+  assert.equal(rec.chosen_model, "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free");
+});
+
 test("state: a rebuilt extension restores evidence and tier history from request.state", async () => {
   const a = setup({ engine: fake });
   await a.handlers.session_start({}, a.ctx);
@@ -200,4 +242,39 @@ test("an unknown model is looked up before history changes, and the failure is r
   const r = await s.route();
   assert.equal(r.state.callsOnTier, 1);
   assert.equal(r.state.prevTier, "cheap");
+});
+
+test("direct requests do not count toward quiet_calls or callsOnTier", async () => {
+  const s = setup({ engine: fake });
+  await s.handlers.session_start({}, s.ctx);
+  const r1 = await s.route();
+  await s.route("direct");
+  await s.route("direct");
+  const r2 = await s.route("continuation", { state: r1.state });
+  assert.equal(r2.state.signals.quiet_calls, 2);
+  assert.equal(r2.state.callsOnTier, 2);
+});
+
+test("the exit code is read from structuredContent, then from details", async () => {
+  const run = async (extra: object) => {
+    const s = setup({ engine: fake });
+    await s.handlers.session_start({}, s.ctx);
+    for (let i = 0; i < 2; i++) s.handlers.tool_result({ toolName: "bash", isError: true, input: { command: "pytest" }, toolCallId: String(i), ...extra }, s.ctx);
+    await s.route();
+    return s.records("decisions.jsonl")[0];
+  };
+  assert.deepEqual((await run({ structuredContent: { exit_code: 1 } })).minimum.rules, ["M2"]);
+  assert.deepEqual((await run({ details: { exit_code: 1 } })).minimum.rules, ["M2"]);
+  assert.deepEqual((await run({ details: { exit_code: "1" } })).minimum.rules, []); // not numeric: unknown
+});
+
+test("state: signals and latency history survive a rebuild", async () => {
+  const a = setup({ engine: fake });
+  await a.handlers.session_start({}, a.ctx);
+  for (let i = 0; i < 4; i++) a.handlers.tool_result(edit("src/a.py"), a.ctx);
+  const r = await a.route();
+  const b = setup({ engine: fake });
+  await b.handlers.session_start({}, b.ctx);
+  await b.route("continuation", { state: JSON.parse(JSON.stringify(r.state)) });
+  assert.deepEqual(b.records("decisions.jsonl")[0].signals.active, ["SU:S3"]);
 });

@@ -11,8 +11,9 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { features, getEngine, type Engine } from "./engine.ts";
-import { decide, loadPolicy } from "./policy.ts";
+import { decide, loadPolicy, noteCallOn } from "./policy.ts";
 import { requiredRules, type Edit, type TestRun } from "./rules.ts";
+import { activeSignals, initial, reduce, type SignalEvent } from "./signals.ts";
 
 const POLICY_FILE = new URL("../routing-policy.json", import.meta.url);
 
@@ -51,7 +52,10 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
   let callsOnTier = 0;
   let lastHadMinimum = false;
   let routedAt = 0;
+  let signals = initial();
+  const signal = (e: SignalEvent) => (signals = reduce(signals, e, { floors: policy.floors, s1_window: policy.step_up.S1_failed_commands.window, s3_window: policy.step_up.S3_repeated_edits.window }));
   let latencies: Record<string, number[]> = {}; // seconds per call, by tier
+  let idle: Record<string, number> = {};          // calls made on other tiers since the tier last ran (ages latencies out)
   let seq = 0;
   let pinned = false;
   let nonce: string | null = null; // id of the state this instance last returned or restored
@@ -80,15 +84,15 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
 
   /** What survives a rebuilt extension. JSON only. */
   const snapshot = () => ({ v: 1, nonce: `${run_id}#${seq}#${now()}`, edits, testRuns, startSha, dirtyAtStart: [...dirtyAtStart],
-    prevTier, callsOnTier, lastHadMinimum, latencies, seq, pinned });
+    prevTier, callsOnTier, lastHadMinimum, latencies, idle, signals, seq, pinned });
   const restore = (st: any) => {
-    ({ edits, testRuns, startSha, prevTier, callsOnTier, lastHadMinimum, latencies, seq, pinned, nonce } = st);
+    ({ edits, testRuns, startSha, prevTier, callsOnTier, lastHadMinimum, latencies, idle, signals, seq, pinned, nonce } = st);
     dirtyAtStart = new Set(st.dirtyAtStart);
   };
 
   pi.on("session_start", async (_event: any, ctx: any) => {
     // a new session (startup, /new, /resume, /fork, /reload) starts empty; route() restores request.state if there is one
-    edits = []; testRuns = []; prevTier = null; callsOnTier = 0; lastHadMinimum = false; latencies = {}; seq = 0; pinned = false;
+    edits = []; testRuns = []; prevTier = null; callsOnTier = 0; lastHadMinimum = false; latencies = {}; idle = {}; signals = initial(); seq = 0; pinned = false;
     nonce = null; dirtyAtStart = new Set(); startSha = null; routedAt = 0;
     try {
       root = (await git(ctx.cwd, ["rev-parse", "--show-toplevel"])).trim();
@@ -105,13 +109,18 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
 
   pi.on("tool_result", (event: any, ctx: any) => {
     if ((event.toolName === "edit" || event.toolName === "write") && !event.isError) {
-      addEdit(relative(root ?? ctx.cwd, resolve(ctx.cwd, String(event.input.path))), event.toolName, event.toolCallId);
+      const path = relative(root ?? ctx.cwd, resolve(ctx.cwd, String(event.input.path)));
+      addEdit(path, event.toolName, event.toolCallId);
+      signal({ type: "edit", path });
     } else if (event.toolName === "bash") {
-      const code = event.structuredContent?.exit_code;
-      testRuns.push({ tool_call_id: event.toolCallId, command: String(event.input.command),
-        exit_code: typeof code === "number" ? code : null });
+      // documented fields only (extensions.md, tool_result): structuredContent first, then details
+      const code = event.structuredContent?.exit_code ?? event.details?.exit_code; // missing (a timeout, a kill) is unknown, never a failure
+      const exit_code = typeof code === "number" ? code : null;
+      testRuns.push({ tool_call_id: event.toolCallId, command: String(event.input.command), exit_code });
+      signal({ type: "bash", command: String(event.input.command), exit_code });
     }
   });
+  pi.on("turn_end", () => signal({ type: "turn_end" }));
 
   const flushUsage = (pi_usage: unknown, model: string | null) => {
     if (rawUsage === undefined && pi_usage === null) return;
@@ -153,8 +162,8 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         }
       }
       const rules = requiredRules(edits, testRuns, policy.floors);
-      const { features: f, partial } = features({ call_index: seq + 1, reason: request.reason, test_runs: testRuns,
-        floors: policy.floors, current_tier: prevTier, tiers: policy.tier_order });
+      const { features: f, partial } = features({ call_index: seq + 1, reason: request.reason, signals, current_tier: prevTier, tiers: policy.tier_order });
+      const step_up = activeSignals(signals, policy.step_up);
       let advice = null, engine_error: string | null = null;
       const t0 = performance.now();
       try {
@@ -174,7 +183,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         prev_tier: prevTier, calls_on_tier: prevTier ? callsOnTier : null,
         cache_warm: false, switch_estimate: null, stay_estimate: null, spent_usd: null, next_call_usd: null, // #54
         latency_median_s: Object.fromEntries(policy.tier_order.map((t) => [t, median(t)])),
-        step_up: [], step_down: false, // #104
+        step_up, last_test_passed: signals.last_test === null ? null : signals.last_test === "pass", quiet_calls: signals.quiet_calls,
       });
       const chosen = decision.model_id;
       const slash = chosen.indexOf("/");
@@ -185,6 +194,8 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         throw new Error(error);
       }
       if (!direct) {
+        signal({ type: "decision", active: step_up.length > 0 }); // quiet_calls: not for Pi-internal direct requests
+        noteCallOn(decision.tier, policy.tier_order, latencies, idle, policy.latency_target.window_calls);
         callsOnTier = decision.tier === prevTier ? callsOnTier + 1 : 1;
         prevTier = decision.tier;
         lastHadMinimum = decision.floor.tier !== null;
@@ -209,6 +220,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         engine_error,
         features: f,
         features_partial: partial,
+        signals: { ...signals, active: step_up },
         advice,
         rules_fired: decision.rules_fired,
         deciding_rule: decision.deciding_rule,

@@ -2,6 +2,7 @@
 // No Pi imports, so it runs under plain Node. Plain-language version: POLICY.md.
 import { createHash } from "node:crypto";
 import type { Floors } from "./rules.ts";
+import type { StepUpConfig } from "./signals.ts";
 import { POOL } from "./prices.ts";
 
 export type Model = { id: string; efforts: string[]; default_effort: string };
@@ -13,12 +14,12 @@ export type Policy = {
   cost_ceiling: { usd_per_task_reference: number; on_exceed: "cheap_unless_floor" };
   latency_target: { seconds_per_call_median: number; window_calls: number; on_exceed: "prefer_other_tier_unless_floor" };
   floors: Floors & { about: string; minimum_tier: string; retry_keeps_minimum: boolean };
-  step_up: Record<string, unknown>;
-  step_down: Record<string, unknown>;
+  step_up: StepUpConfig & { about: string };
+  step_down: { about: string; D1_calm: { calls_without_signal: number; or_last_test_passed: boolean } };
   no_switch: { min_calls_between_switches: number; max_switch_to_stay_cost_ratio: number; always_allow_when_cache_cold: boolean };
 };
 /** Every id that can appear in rules_fired. POLICY.md must explain each (a test checks). */
-export const RULE_IDS = ["OFF", "E_FAIL", "E_INVALID", "E_LOWCONF", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "RETRY_MIN"];
+export const RULE_IDS = ["OFF", "E_FAIL", "E_INVALID", "E_LOWCONF", "SU:S1", "SU:S2", "SU:S3", "SU:S4", "SD", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "RETRY_MIN"];
 
 export type Advice = { tier: string; effort: string; confidence: number; engine: string; reason: string };
 export type Decision = {
@@ -43,8 +44,9 @@ export type Input = {
   spent_usd: number | null;             // reference cost so far in the task; null until #54
   next_call_usd: number | null;
   latency_median_s: Record<string, number | null>;
-  step_up: string[];                    // rule ids of active step-up signals (#104 fills)
-  step_down: boolean;                   // #104 fills
+  step_up: string[];                    // rule ids of active step-up signals, e.g. SU:S2 (signals.activeSignals)
+  last_test_passed: boolean | null;     // for step-down
+  quiet_calls: number;                  // consecutive calls with no step-up signal, for step-down
 };
 
 function exact(name: string, value: any, keys: string[]) {
@@ -91,6 +93,12 @@ export function loadPolicy(text: string): { policy: Policy; sha256: string } {
   exact("floors", p.floors, ["about", "M1_sensitive_paths", "M2_stuck", "minimum_tier", "retry_keeps_minimum"]);
   exact("M1_sensitive_paths", p.floors.M1_sensitive_paths, ["about", "words", "token_only_after"]);
   exact("M2_stuck", p.floors.M2_stuck, ["about", "consecutive_failed_test_runs", "test_commands"]);
+  exact("step_up", p.step_up, ["about", "S1_failed_commands", "S2_failing_tests", "S3_repeated_edits", "S4_no_progress"]);
+  exact("S1_failed_commands", p.step_up.S1_failed_commands, ["window", "threshold"]);
+  for (const k of ["S2_failing_tests", "S4_no_progress"]) exact(k, p.step_up[k], ["threshold"]);
+  exact("S3_repeated_edits", p.step_up.S3_repeated_edits, ["window", "threshold"]);
+  exact("step_down", p.step_down, ["about", "D1_calm"]);
+  exact("D1_calm", p.step_down.D1_calm, ["calls_without_signal", "or_last_test_passed"]);
   exact("no_switch", p.no_switch, ["min_calls_between_switches", "max_switch_to_stay_cost_ratio", "always_allow_when_cache_cold"]);
   const tiers = Object.keys(p.models ?? {});
   for (const t of tiers) {
@@ -115,6 +123,9 @@ export function loadPolicy(text: string): { policy: Policy; sha256: string } {
     p.latency_target.on_exceed === "prefer_other_tier_unless_floor" &&
     typeof p.floors.retry_keeps_minimum === "boolean" && Number.isInteger(n) && n >= 1 &&
     strings(p.floors.M1_sensitive_paths.words) && strings(p.floors.M1_sensitive_paths.token_only_after) && strings(p.floors.M2_stuck.test_commands) &&
+    [p.step_up.S1_failed_commands.window, p.step_up.S1_failed_commands.threshold, p.step_up.S2_failing_tests.threshold,
+      p.step_up.S3_repeated_edits.threshold, p.step_up.S3_repeated_edits.window, p.step_up.S4_no_progress.threshold, p.step_down.D1_calm.calls_without_signal].every((v) => Number.isInteger(v) && v >= 1) &&
+    typeof p.step_down.D1_calm.or_last_test_passed === "boolean" &&
     Number.isInteger(p.no_switch.min_calls_between_switches) && p.no_switch.min_calls_between_switches >= 0 &&
     num(p.no_switch.max_switch_to_stay_cost_ratio, 1) && typeof p.no_switch.always_allow_when_cache_cold === "boolean";
   if (!ok) throw new Error("routing policy: a value is missing or of the wrong kind");
@@ -125,6 +136,18 @@ export function loadPolicy(text: string): { policy: Policy; sha256: string } {
   if (p.floors.minimum_tier === p.tier_order[0]) throw new Error("routing policy: floors.minimum_tier is the lowest tier, so a floor would raise nothing");
   for (const pattern of p.floors.M2_stuck.test_commands) new RegExp(pattern);
   return { policy: p, sha256: createHash("sha256").update(text).digest("hex") };
+}
+
+/**
+ * Latency samples age out: after a call on `tier`, every other tier's idle count goes up, and a tier idle for
+ * `window` calls loses its samples (a slow spell must not steer routing long after the tier stopped being used).
+ */
+export function noteCallOn(tier: string, tiers: string[], latencies: Record<string, number[]>, idle: Record<string, number>, window: number) {
+  for (const t of tiers) {
+    if (t === tier) { idle[t] = 0; continue; }
+    idle[t] = (idle[t] ?? 0) + 1;
+    if (idle[t] >= window) { latencies[t] = []; idle[t] = 0; }
+  }
 }
 
 export function decide(policy: Policy, input: Input): Decision {
@@ -166,9 +189,12 @@ export function decide(policy: Policy, input: Input): Decision {
     else { tier = a.tier; accepted = a; }
   }
 
-  // 3. step-up and step-down rules (signals computed by #104)
-  if (input.step_up.length && rank(tier) < rank(top)) { tier = top; fired.push(...input.step_up); }
-  else if (input.step_down && !input.step_up.length && tier !== bottom) { tier = bottom; fired.push("SD"); }
+  // 3. step-up (a signal at its threshold raises to the top tier) and step-down (D1: calm on the top tier, no floor)
+  const d1 = policy.step_down.D1_calm;
+  const noFloor = !input.floor_rules.length && !(policy.floors.retry_keeps_minimum && input.reason === "retry" && input.retry_had_minimum);
+  if (input.step_up.length) { if (rank(tier) < rank(top)) { tier = top; fired.push(...input.step_up); } }
+  else if (input.prev_tier === top && noFloor && tier !== bottom &&
+    ((d1.or_last_test_passed && input.last_test_passed === true) || input.quiet_calls >= d1.calls_without_signal)) { tier = bottom; fired.push("SD"); }
 
   // 4. no-switch: cooldown, then the price gate
   const ns = policy.no_switch;
@@ -183,12 +209,14 @@ export function decide(policy: Policy, input: Input): Decision {
     tier = bottom; fired.push("CEIL");
   }
 
-  // 6. latency target: the other tier (the one below if already on top, else the one above)
+  // 6. latency target: the other tier (the one below if already on top, else the one above).
+  // Skipped while a step-up signal is active (trouble outranks speed), and it obeys the cooldown like any other switch.
   const lat = input.latency_median_s[tier];
-  if (lat != null && lat > policy.latency_target.seconds_per_call_median) {
+  if (!input.step_up.length && lat != null && lat > policy.latency_target.seconds_per_call_median) {
     const i = rank(tier);
-    tier = policy.tier_order[i === policy.tier_order.length - 1 ? i - 1 : i + 1];
-    fired.push("LAT");
+    const other = policy.tier_order[i === policy.tier_order.length - 1 ? i - 1 : i + 1];
+    if (input.prev_tier && other !== input.prev_tier && input.calls_on_tier !== null && input.calls_on_tier < ns.min_calls_between_switches) fired.push("NS_COOLDOWN");
+    else { tier = other; fired.push("LAT"); }
   }
 
   // 7. floors last: nothing after this can lower the tier

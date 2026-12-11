@@ -1,20 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { decide, loadPolicy, RULE_IDS, type Input, type Advice } from "./policy.ts";
+import { decide, loadPolicy, noteCallOn, RULE_IDS, type Input, type Advice } from "./policy.ts";
 import { POOL } from "./prices.ts";
 
 const text = readFileSync(new URL("../routing-policy.json", import.meta.url), "utf8");
 const { policy, sha256 } = loadPolicy(text);
 const base: Input = { pinned: false, advice: null, reason: "continuation", floor_rules: [], retry_had_minimum: false,
   prev_tier: null, calls_on_tier: null, cache_warm: false, switch_estimate: null, stay_estimate: null, spent_usd: null,
-  next_call_usd: null, latency_median_s: { cheap: null, strong: null }, step_up: [], step_down: false };
+  next_call_usd: null, latency_median_s: { cheap: null, strong: null }, step_up: [], last_test_passed: null, quiet_calls: 0 };
 const advice = (tier: string, over: Partial<Advice> = {}): Advice => ({ tier, effort: "medium", confidence: 0.9, engine: "fake", reason: "", ...over });
 const d = (over: Partial<Input>) => decide(policy, { ...base, ...over });
 
 test("the policy file loads and matches the pool", () => {
   assert.match(sha256, /^[0-9a-f]{64}$/);
-  assert.equal(policy.version, "2.0.0");
+  assert.equal(policy.version, "2.1.1");
   for (const t of ["strong", "cheap"] as const) {
     assert.equal(policy.models[t].id, POOL[t].id);
     for (const e of policy.models[t].efforts) assert.ok((POOL[t].efforts as readonly string[]).includes(e));
@@ -28,7 +28,7 @@ test("loader rejections: duplicate key, unknown key, model outside models, bad v
     { ...p, models: { ...p.models, strong: { ...p.models.strong, default_effort: "off" } } }]) {
     assert.throws(() => loadPolicy(JSON.stringify(broken)));
   }
-  assert.throws(() => loadPolicy(text.replace('"version": "2.0.0",', '"version": "2.0.0", "version": "2.0.1",')), /duplicate key/);
+  assert.throws(() => loadPolicy(text.replace('"version": "2.1.1",', '"version": "2.1.1", "version": "2.1.2",')), /duplicate key/);
   assert.throws(() => loadPolicy(text.replace('"words": [', '"words": ["a"], "words": [')), /duplicate key/);
   assert.doesNotThrow(() => loadPolicy(text.replace("\"about\": \"The routing", "\"about\": \"a \\\"version\\\": b. The routing")));
 });
@@ -50,12 +50,25 @@ test("step 2: advice is used, or the default tier with E_LOWCONF / E_INVALID", (
   }
 });
 
-test("step 3: step-up and step-down hooks", () => {
+test("step 3: step-up names the signal that raised the tier", () => {
   const up = d({ advice: advice("cheap"), step_up: ["SU:S2"] });
   assert.deepEqual([up.tier, up.rules_fired], ["strong", ["SU:S2"]]);
-  const down = d({ advice: advice("strong"), prev_tier: "strong", calls_on_tier: 5, step_down: true });
+  assert.deepEqual(d({ advice: advice("cheap"), step_up: ["SU:S1", "SU:S4"] }).rules_fired, ["SU:S1", "SU:S4"]);
+});
+
+test("step 3: step-down fires only when every part of D1 holds", () => {
+  const calm = { advice: advice("strong"), prev_tier: "strong", calls_on_tier: 5, last_test_passed: true };
+  const down = d(calm);
   assert.deepEqual([down.tier, down.rules_fired], ["cheap", ["SD"]]);
-  assert.equal(d({ advice: advice("strong"), step_down: true, step_up: ["SU:S1"] }).tier, "strong");
+  assert.equal(d({ ...calm, last_test_passed: null, quiet_calls: 3 }).tier, "cheap"); // or three quiet calls
+  assert.equal(d({ ...calm, last_test_passed: null, quiet_calls: 2 }).tier, "strong"); // neither
+  assert.equal(d({ ...calm, last_test_passed: false, quiet_calls: 2 }).tier, "strong");
+  assert.equal(d({ ...calm, step_up: ["SU:S3"] }).tier, "strong"); // a signal is active
+  assert.equal(d({ ...calm, floor_rules: ["M1"] }).tier, "strong"); // a floor
+  assert.equal(d({ ...calm, reason: "retry", retry_had_minimum: true }).tier, "strong"); // a retry minimum
+  assert.equal(d({ ...calm, prev_tier: "cheap" }).rules_fired.includes("SD"), false); // not on strong
+  assert.equal(d({ ...calm, calls_on_tier: 1 }).tier, "strong"); // the cooldown delays it
+  assert.deepEqual(d({ ...calm, calls_on_tier: 1 }).rules_fired, ["SD", "NS_COOLDOWN"]);
 });
 
 test("step 4: cooldown and price gate", () => {
@@ -114,7 +127,7 @@ test("property: no decision is below the floor, whatever the advice or state (1,
       reason: pick(["user", "retry", "continuation"]), floor_rules, retry_had_minimum: rnd() < 0.5,
       prev_tier: pick([null, "cheap", "strong"]), calls_on_tier: pick([null, 1, 2, 9]), cache_warm: rnd() < 0.5,
       switch_estimate: pick([null, 1, 9]), stay_estimate: pick([null, 1]), spent_usd: pick([null, 0, 5]), next_call_usd: pick([null, 1]),
-      latency_median_s: { cheap: pick([null, 1, 99]), strong: pick([null, 1, 99]) }, step_up: pick([[], ["SU:S1"]]), step_down: rnd() < 0.5 };
+      latency_median_s: { cheap: pick([null, 1, 99]), strong: pick([null, 1, 99]) }, step_up: pick([[], ["SU:S1"]]), last_test_passed: pick([null, true, false]), quiet_calls: pick([0, 5]) };
     const r = decide(policy, input);
     assert.ok(policy.models[r.tier] && r.model_id === policy.models[r.tier].id);
     assert.ok(policy.models[r.tier].efforts.includes(r.effort));
@@ -134,8 +147,6 @@ test("POLICY.md explains every rule id", () => {
   for (const id of ids) assert.ok(doc.includes("`" + id + "`"), id);
   assert.ok(doc.includes(policy.version));
 });
-
-test("step-up and step-down rule sets are filled in by #104", { todo: true }, () => {});
 
 test("OFF is raised to a floor when the pinned tier is below it (a policy the loader would reject)", () => {
   const odd = { ...policy, pinned_tier: "cheap" };
@@ -175,4 +186,63 @@ test("a clamped effort is recorded", () => {
   const r = d({ advice: advice("cheap", { effort: "high" }), floor_rules: ["M1"] });
   assert.deepEqual([r.effort, r.effort_clamped], ["medium", { from: "high", to: "medium" }]);
   assert.equal(d({ advice: advice("strong", { effort: "high" }) }).effort_clamped, null);
+});
+
+test("LAT: skipped while a step-up signal is active, and it obeys the cooldown", () => {
+  const slowCheap = { advice: advice("cheap"), latency_median_s: { cheap: 99, strong: null } };
+  // a signal is active (here on the top tier already): the latency rule must not move the call off the top tier
+  const up = d({ advice: advice("strong"), step_up: ["SU:S2"], latency_median_s: { cheap: null, strong: 99 } });
+  assert.deepEqual([up.tier, up.rules_fired], ["strong", []]);
+  // the same slow tier with no signal does switch
+  assert.deepEqual(d({ ...slowCheap, prev_tier: "cheap", calls_on_tier: 5 }).rules_fired, ["LAT"]);
+  // inside the cooldown LAT must not switch
+  const cd = d({ ...slowCheap, prev_tier: "cheap", calls_on_tier: 1 });
+  assert.deepEqual([cd.tier, cd.rules_fired], ["cheap", ["NS_COOLDOWN"]]);
+  // first call (no previous tier) is free to follow LAT; a floor still raises afterwards
+  assert.equal(d({ ...slowCheap }).tier, "strong");
+  assert.equal(d({ advice: advice("strong"), prev_tier: "strong", calls_on_tier: 1, latency_median_s: { cheap: null, strong: 99 } }).tier, "strong"); // LAT wants cheap: cooldown
+});
+
+test("LAT: a tier's latency samples age out after window_calls calls on other tiers", () => {
+  const w = policy.latency_target.window_calls;
+  const lat: Record<string, number[]> = { cheap: [99, 99, 99, 99, 99], strong: [1] };
+  const idle: Record<string, number> = {};
+  for (let i = 0; i < w - 1; i++) noteCallOn("strong", policy.tier_order, lat, idle, w);
+  assert.equal(lat.cheap.length, 5); // not yet
+  noteCallOn("strong", policy.tier_order, lat, idle, w);
+  assert.deepEqual(lat.cheap, []);
+  assert.deepEqual(lat.strong, [1]); // the tier in use keeps its samples
+  const keep: Record<string, number[]> = { cheap: [99], strong: [] }, i2: Record<string, number> = {};
+  for (let i = 0; i < w - 1; i++) noteCallOn("strong", policy.tier_order, keep, i2, w);
+  noteCallOn("cheap", policy.tier_order, keep, i2, w); // running on the tier resets its idle count
+  assert.deepEqual(keep.cheap, [99]);
+});
+
+test("200-step simulation with random latencies: no switch inside the cooldown (except a floor), no LAT under a signal", () => {
+  let seed = 99;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const w = policy.latency_target.window_calls, min = policy.no_switch.min_calls_between_switches;
+  let switches = 0, lats = 0;
+  for (let trial = 0; trial < 20; trial++) {
+    const latencies: Record<string, number[]> = { cheap: [], strong: [] }, idle: Record<string, number> = {};
+    let prev: string | null = null, onTier = 0, lastChange = -99;
+    for (let i = 0; i < 200; i++) {
+      const median = (t: string) => { const x = latencies[t].slice(-w); return x.length < w ? null : [...x].sort((a, b) => a - b)[Math.floor(x.length / 2)]; };
+      const floor_rules = rnd() < 0.1 ? ["M2"] : [], step_up = rnd() < 0.2 ? ["SU:S1"] : [];
+      const r = decide(policy, { ...base, advice: advice(rnd() < 0.5 ? "cheap" : "strong", { confidence: 1 }), floor_rules, step_up, prev_tier: prev,
+        calls_on_tier: prev ? onTier : null, latency_median_s: { cheap: median("cheap"), strong: median("strong") }, quiet_calls: Math.floor(rnd() * 5) });
+      if (step_up.length) assert.ok(!r.rules_fired.includes("LAT"), `trial ${trial} call ${i}`);
+      if (r.rules_fired.includes("LAT")) lats++;
+      if (prev && r.tier !== prev) {
+        switches++;
+        if (!floor_rules.length && !step_up.length) assert.ok(i - lastChange >= min, `trial ${trial} call ${i}: ${prev}->${r.tier} after ${i - lastChange}`);
+        lastChange = i;
+      }
+      onTier = r.tier === prev ? onTier + 1 : 1;
+      prev = r.tier;
+      noteCallOn(r.tier, policy.tier_order, latencies, idle, w);
+      latencies[r.tier].push(rnd() < 0.5 ? 5 + rnd() * 20 : 31 + rnd() * 60); // seconds
+    }
+  }
+  assert.ok(lats > 0 && switches > 0, `the simulation exercised LAT (${lats}) and switches (${switches})`);
 });
