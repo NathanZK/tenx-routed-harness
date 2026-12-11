@@ -8,7 +8,7 @@ import type { Engine } from "./engine.ts";
 
 export type Git = (args: string[]) => { code: number; stdout: string; stderr: string };
 export const none: Engine = { name: "none", version: "0", advise: () => null as any };
-export function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>; now?: () => number; find?: (p: string, i: string) => any; traces?: string } = {}) {
+export function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>; now?: () => number; stderr?: (s: string) => void; find?: (p: string, i: string) => any; traces?: string } = {}) {
   const traces = opts.traces ?? mkdtempSync(join(tmpdir(), "router-"));
   const handlers: Record<string, Function> = {};
   const commands: Record<string, any> = {};
@@ -21,7 +21,7 @@ export function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, s
     registerVirtualModel: (m: any) => (model = m),
     exec: async (_cmd: string, args: string[]) => { calls.push(args); return git(args); },
   };
-  build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, engine: "engine" in opts ? opts.engine : none, now: opts.now });
+  build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, engine: "engine" in opts ? opts.engine : none, now: opts.now, stderr: opts.stderr ?? (() => {}) });
   const ctx = { cwd: "/repo", modelRegistry: { find: opts.find ?? ((provider: string, id: string) => ({ provider, id })) }, ui: { notify: (m: string) => notices.push(m) } };
   const notices: string[] = [];
   const route = (reason = "continuation", extra: object = {}) => model.route({ reason, thinkingLevel: "high", ...extra }, ctx);

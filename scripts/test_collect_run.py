@@ -81,3 +81,24 @@ def test_a_key_in_any_file_fails_and_nothing_is_written(tmp_path):
 
 def test_header_like_fields_are_stripped():
     assert collect_run.strip_headers({"a": {"Headers": {"x": 1}, "ok": [{"Authorization": "t", "n": 1}]}}) == {"a": {"ok": [{"n": 1}]}}
+
+
+def test_plugin_receipt_equals_the_trace_sums_and_a_missing_one_is_rebuilt(tmp_path):
+    paths = collect_run.collect(JOB, "smoke", "D", 1, tmp_path)
+    receipt = json.loads((JOB / "simulated__task-a__AAAAAAA/agent/router/receipt.json").read_text())
+    want = collect_run.totals(lines(paths[0]))
+    assert receipt["calls"] == want["calls"] == 4 and abs(receipt["cost_ref_usd"] - want["cost_ref_usd"]) < 1e-9
+    assert "ESTIMATE" in receipt["pinned_A_estimate_label"]
+    rebuilt = json.loads((tmp_path / "runs/smoke/D/task-b/1/router/receipt.json").read_text())  # task-b: Pi died before agent_settled
+    assert rebuilt["receipt_source"] == "collector" and rebuilt["calls"] == 3 and rebuilt["usage_missing"] == 1
+
+
+def test_a_receipt_that_disagrees_with_the_trace_fails(tmp_path):
+    job = tmp_path / "job"
+    shutil.copytree(JOB, job)
+    r = job / "simulated__task-a__AAAAAAA/agent/router/receipt.json"
+    data = json.loads(r.read_text())
+    data["cost_ref_usd"] += 1
+    r.write_text(json.dumps(data))
+    with pytest.raises(SystemExit, match="cost_ref_usd"):
+        collect_run.collect(job, "smoke", "D", 1, tmp_path / "out")

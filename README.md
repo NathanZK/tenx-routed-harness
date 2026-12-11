@@ -59,3 +59,19 @@ Each routed call writes one JSON line before it runs (`decisions.jsonl`) and its
 Harbor reward into `traces/<bucket>/<config>/<task>/<attempt>.jsonl` and copies the raw output to `runs/...`. Format:
 `ARCHITECTURE.md` and `traces/schema/decision.v2.json`. To check a changed policy against past runs:
 `node plugin/replay.ts <policy.json> 'traces/smoke/**/*.jsonl'` (prints the changed decisions and an estimated cost).
+
+## What an engineer sees
+
+`/route` prints the last five decisions in plain words, `/route receipt` the task receipt, `/route off` pins the strong
+model and `/route on` resumes. `ROUTER_OFF=1` does the same for a whole headless run (every record then shows
+`rules_fired: ["OFF"]`). Pi writes `receipt.json`, `receipt.txt` and `route.txt` next to the traces at `agent_settled`
+(or at `session_shutdown` if that never came) and prints the receipt on stderr. Sample from the SIMULATED fixture job:
+
+```
+#3 stayed on Nemotron 3 Ultra 550b A55b (medium): engine 'steer' suggested the cheap tier at 1.00 confidence. Staying est. $0.0019; switching est. $0.0362 (cache warm), a switch would never pay back.
+#4 switched to Gemini 4 Hydrogen (medium): engine 'steer' suggested the strong tier at 1.00 confidence. Staying est. $0.0069; switching est. $0.0362 (cache cold), a switch would never pay back.
+
+Receipt: 4 calls, 1 switches. Mix: Nemotron 3 Ultra 550b A55b 3 calls, Gemini 4 Hydrogen 1 calls.
+Cost: paid $0.0000, reference $0.0143. Cache hit rate: 92% (all calls counted).
+Staying pinned to Gemini 4 Hydrogen would have cost about $0.1086 (ESTIMATE: same tokens repriced at Gemini 4 Hydrogen; assumes the same calls and cache hits).
+```

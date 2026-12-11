@@ -8,13 +8,14 @@
 // request.state. Pi rebuilds extensions on /reload, /new, /resume and /fork, so a route() that sees a state it did not
 // write itself restores from it. Evidence from tool calls after the last route() of a killed process is re-found
 // through git (diff against the restored start sha), not from state. `direct` requests get no state and change nothing.
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fresh, isWarm, type ModelCache } from "./cache.ts";
 import { features, getEngine, type Engine } from "./engine.ts";
 import { estimate } from "./estimate.ts";
 import { POOL } from "./prices.ts";
+import { explain, receipt } from "./explain.ts";
 import { extractRaw, normalise, paidCost, refCost } from "./usage.ts";
 import { decide, loadPolicy, noteCallOn } from "./policy.ts";
 import { requiredRules, type Edit, type TestRun } from "./rules.ts";
@@ -27,7 +28,7 @@ export default function (pi: any) {
 }
 
 /** The plugin proper. `opts` exists for tests: a fake environment, clock and engine. */
-export function build(pi: any, opts: { env?: Record<string, string | undefined>; now?: () => number; engine?: Engine } = {}) {
+export function build(pi: any, opts: { env?: Record<string, string | undefined>; now?: () => number; engine?: Engine; stderr?: (s: string) => void } = {}) {
   const env = opts.env ?? process.env;
   const now = opts.now ?? Date.now;
   const engine = opts.engine ?? getEngine(env.ROUTER_ENGINE); // an unknown name throws: Pi stops at load
@@ -70,7 +71,12 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
   let latencies: Record<string, number[]> = {}; // seconds per call, by tier
   let idle: Record<string, number> = {};          // calls made on other tiers since the tier last ran (ages latencies out)
   let seq = 0;
-  let pinned = false;
+  const offByEnv = env.ROUTER_OFF === "1";
+  let pinned = offByEnv; // the whole run off: every call goes to policy.pinned_tier, rules_fired ["OFF"]
+  const stderr = opts.stderr ?? ((t: string) => process.stderr.write(t));
+  const decisions: any[] = [];
+  const usageBySeq = new Map<number, any>();
+  let receiptWritten = false;
   let nonce: string | null = null; // id of the state this instance last returned or restored
   let last: any;
   let rawUsage: any;
@@ -115,12 +121,14 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     ({ edits, testRuns, startSha, prevTier, callsOnTier, lastHadMinimum, latencies, idle, signals, seq, pinned, nonce,
       caches, outs, lastPrompt, lastOutput, newToolChars, spentRef, prevModel, prevEffort } = st);
     dirtyAtStart = new Set(st.dirtyAtStart);
+    pinned ||= offByEnv; // ROUTER_OFF=1 holds for the whole run, whatever the state says
   };
 
   on("session_start", async (_event: any, ctx: any) => {
     // a new session (startup, /new, /resume, /fork, /reload) starts empty; route() restores request.state if there is one
-    edits = []; testRuns = []; prevTier = null; callsOnTier = 0; lastHadMinimum = false; latencies = {}; idle = {}; signals = initial(); seq = 0; pinned = false;
+    edits = []; testRuns = []; prevTier = null; callsOnTier = 0; lastHadMinimum = false; latencies = {}; idle = {}; signals = initial(); seq = 0; pinned = offByEnv;
     nonce = null; dirtyAtStart = new Set(); startSha = null; routedAt = 0;
+    decisions.length = 0; usageBySeq.clear(); receiptWritten = false; // shortcut: the receipt covers this instance only (records are not in router state), persist them if receipts must span a /reload
     prevModel = null; prevEffort = null; pendingRoute = false; compacting = false;
     caches = Object.fromEntries(policy.tier_order.map((t) => [t, fresh()])); outs = {}; lastPrompt = null; lastOutput = 0; newToolChars = 0; spentRef = 0;
     try {
@@ -173,6 +181,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
       norm = { input_uncached: u.input ?? 0, input_cached: u.cacheRead ?? 0, cache_write: u.cacheWrite ?? 0, output: u.output ?? 0, reasoning: 0 }; source = "pi";
     }
     const t = now();
+    if (norm && (kind === "call" || kind === "direct")) usageBySeq.set(last?.seq, { kind, ...norm, cost_paid_usd: paidCost(rawUsage), cost_ref_usd: ref ? refCost(ref, norm) : 0 });
     write("usage.jsonl", {
       schema: "usage.v2", seq: last?.seq ?? null, model: `${m.provider}/${m.model}`, response_id: m.responseId ?? null,
       usage: norm && { kind, ...norm, source, provider_raw: rawUsage ?? null, latency_ms: t - routedAt, ttfb_ms: tFirst === null ? null : tFirst - routedAt,
@@ -191,6 +200,20 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     if (tier && kind === "call" && !failed) (latencies[tier] ??= []).push((t - routedAt) / 1000);
     rawUsage = undefined; tFirst = null; pendingRoute = false;
   });
+
+  // Receipt at agent_settled (Pi's final boundary), again at session_shutdown if none was written. Also /route text as route.txt.
+  const joined = () => decisions.map((d) => ({ ...d, usage: usageBySeq.get(d.seq) ?? null }));
+  const emitReceipt = () => {
+    if (!decisions.length) return;
+    const r = receipt(joined(), POOL as any, policy.pinned_tier);
+    writeFileSync(join(traces, "receipt.json"), JSON.stringify(r.json, null, 1) + "\n");
+    writeFileSync(join(traces, "receipt.txt"), r.text + "\n");
+    writeFileSync(join(traces, "route.txt"), explain(joined(), 50) + "\n");
+    stderr(`[router] ${r.text}\n`);
+    receiptWritten = true;
+  };
+  on("agent_settled", emitReceipt);
+  on("session_shutdown", () => { if (!receiptWritten) emitReceipt(); });
 
   pi.registerVirtualModel({
     provider: "router",
@@ -298,21 +321,20 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         evidence: { edited_paths: edits, test_runs: testRuns, git_error, start_sha: startSha },
       };
       write("decisions.jsonl", last);
+      decisions.push(last);
       return direct ? { model, thinkingLevel: decision.effort } : { model, thinkingLevel: decision.effort, state: snapshot() };
     },
   });
 
   pi.registerCommand("route", {
-    description: "Explain the last routing decision; 'off' pins the strong model, 'on' resumes routing",
+    description: "Explain the last routing decisions; 'off' pins the strong model, 'on' resumes routing, 'receipt' shows the task receipt",
     handler: async (args: string, ctx: any) => {
       const arg = args.trim();
       if (arg === "off" || arg === "on") pinned = arg === "off";
       const state = pinned ? `Routing off: every request goes to ${policy.models[policy.pinned_tier].id}.`
         : `Routing on; calls without engine advice go to the ${policy.default_tier} tier.`;
-      const why = !last ? "No request routed yet."
-        : `Request ${last.seq} (${last.reason}) went to ${last.chosen.model} at effort ${last.chosen.effort}: ` +
-          (last.policy.rules_fired.length ? `rules fired: ${last.policy.rules_fired.join(", ")}.` : `deciding rule ${last.policy.deciding_rule}.`);
-      ctx.ui.notify(`${state} ${why}`, "info");
+      const body = arg === "receipt" ? (decisions.length ? receipt(joined(), POOL as any, policy.pinned_tier).text : "No request routed yet.") : explain(joined(), 5);
+      ctx.ui.notify(`${state}\n${body}`, "info");
     },
   });
 }
