@@ -14,6 +14,8 @@ Status labels: **Implemented** · **Verified** (run here) · **Documented** (rea
 | Pi tool loop through Harbor with a scripted stand-in model | Verified |
 | Real model calls (Gemini 3.5 Flash-Lite) in Pi and Harbor, with a probe extension | Verified |
 | Network restriction on task copies | Verified |
+| Router plugin installed by `scripts/install-plugin.sh`, loaded in Harbor, policy switches the model at the next call | Verified with stand-in providers (E11); real providers not run |
+| Compaction event in Pi 1.8.0 | Verified with a stand-in (E12) |
 
 ## Intended (Proposed)
 

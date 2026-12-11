@@ -1,0 +1,7 @@
+#1 started on Stub A (medium): engine 'rules' suggested the cheap tier at 0.60 confidence.
+#2 stayed on Stub A (medium): engine 'rules' suggested the cheap tier at 0.60 confidence.
+#3 switched to Stub B (medium): raised to Stub B by M2: repeated failing test runs.
+#4 stayed on Stub B (medium): engine 'rules' suggested the strong tier at 0.60 confidence.
+#5 switched to Stub A (medium): stepped down by SD: the run is calm again.
+#6 stayed on Stub A (medium): engine 'rules' suggested the cheap tier at 0.60 confidence.
+#7 stayed on Stub A (medium): engine 'rules' suggested the cheap tier at 0.60 confidence.

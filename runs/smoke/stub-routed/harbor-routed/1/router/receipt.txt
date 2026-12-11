@@ -1,0 +1,3 @@
+Receipt: 7 calls, 2 switches. Mix: Stub A 5 calls, Stub B 2 calls.
+Cost: paid $0.0000, reference $0.0088. Cache hit rate: 0% (all calls counted).
+Staying pinned to Stub B would have cost about $0.0045 (ESTIMATE: same tokens repriced at Stub B; assumes the same calls and cache hits).
