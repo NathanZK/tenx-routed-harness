@@ -94,3 +94,16 @@ test("ROUTER_OFF=1: every decision goes to A's model with rules_fired [OFF]; /ro
   await t.commands.route.handler("receipt", t.ctx);
   assert.match(t.notices.at(-1)!, /Receipt: 21 calls/);
 });
+
+test("ROUTER_OFF=1 survives session_start and a restored state that says routing was on", async () => {
+  const on = setup({ engine: fake, now: clock() });
+  await on.handlers.session_start({}, on.ctx);
+  const r = await on.route();
+  assert.equal(r.state.pinned, false);
+  const s = setup({ engine: fake, now: clock(), env: { ROUTER_OFF: "1" } });
+  await s.handlers.session_start({}, s.ctx);
+  await s.route("continuation", { state: JSON.parse(JSON.stringify(r.state)) });
+  const d = s.records("decisions.jsonl").at(-1);
+  assert.deepEqual(d.policy.rules_fired, ["OFF"]);
+  assert.equal(d.chosen.model, POOL.strong.id);
+});

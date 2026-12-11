@@ -8,8 +8,8 @@ import type { Engine } from "./engine.ts";
 
 export type Git = (args: string[]) => { code: number; stdout: string; stderr: string };
 export const none: Engine = { name: "none", version: "0", advise: () => null as any };
-export function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>; now?: () => number; stderr?: (s: string) => void; spawn?: any } = {}) {
-  const traces = mkdtempSync(join(tmpdir(), "router-"));
+export function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>; now?: () => number; stderr?: (s: string) => void; find?: (p: string, i: string) => any; traces?: string; spawn?: any } = {}) {
+  const traces = opts.traces ?? mkdtempSync(join(tmpdir(), "router-"));
   const handlers: Record<string, Function> = {};
   const commands: Record<string, any> = {};
   let model: any;
@@ -24,9 +24,9 @@ export function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, s
     exec: async (_cmd: string, args: string[]) => { calls.push(args); return git(args); },
   };
   build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, engine: "engine" in opts ? opts.engine : none, now: opts.now, stderr: opts.stderr ?? (() => {}), spawn: opts.spawn });
-  const ctx = { cwd: "/repo", modelRegistry: { find: (provider: string, id: string) => ({ provider, id }) }, ui: { notify: (m: string) => notices.push(m) } };
+  const ctx = { cwd: "/repo", modelRegistry: { find: opts.find ?? ((provider: string, id: string) => ({ provider, id })) }, ui: { notify: (m: string) => notices.push(m) } };
   const notices: string[] = [];
-  const route = (reason = "continuation") => model.route({ reason, thinkingLevel: "high" }, ctx);
+  const route = (reason = "continuation", extra: object = {}) => model.route({ reason, thinkingLevel: "high", ...extra }, ctx);
   const records = (f: string) => readFileSync(join(traces, f), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   return { handlers, commands, route, ctx, records, notices, calls, tools, handlerNames: () => Object.keys(handlers), dir: traces };
 }

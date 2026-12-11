@@ -1,6 +1,8 @@
 // Pool facts: reference (published) prices, what we actually pay, tiers, efforts. No Pi imports.
 // Owner's rule: actual paid cost is $0 (free tier, D12); the reference cost is reported separately.
 // Pi's catalogue prices the :free model at 0, so the reference price lives only here, not in pi/models.json (D15).
+// Pi's own usage.cost is NOT used for reporting: models.json gives Hydrogen a non-zero cost while :free is 0, so it mixes
+// reference and paid. Reports compute paid (=0) and reference cost from tokens x these tables (D15a).
 export type Price = { input: number; output: number; cacheRead: number; cacheWrite: number }; // USD per 1M tokens
 
 export const POOL = {
