@@ -1,0 +1,51 @@
+{
+  "$comment": "Joined decision record v2 (#105). Validated by the small subset validators in plugin/record.ts and scripts/collect_run.py: type, required, properties, enum, items. The R8 fields are required: engine inputs and output, rule fired, stay and switch estimates, usage, outcome. usage is null only with usage_missing_reason; outcome is null only with infra_failure. Billed output tokens = output + reasoning.",
+  "type": "object",
+  "required": ["schema", "run_id", "config", "task_id", "attempt", "seq", "ts", "level", "reason", "failed", "engine", "signals", "policy", "previous", "chosen", "estimate", "evidence", "usage", "outcome"],
+  "properties": {
+    "schema": { "enum": ["decision.v2"] },
+    "run_id": { "type": "string" },
+    "config": { "type": "string" },
+    "task_id": { "type": "string" },
+    "attempt": { "type": "integer" },
+    "seq": { "type": "integer" },
+    "ts": { "type": "string" },
+    "level": { "enum": ["call", "subtask"] },
+    "reason": { "type": "string" },
+    "failed": { "type": "object", "required": ["model", "error"], "properties": { "model": { "type": ["string", "null"] }, "error": { "type": ["string", "null"] } } },
+    "engine": {
+      "type": "object",
+      "required": ["name", "version", "inputs", "output", "ms"],
+      "properties": {
+        "name": { "type": "string" }, "version": { "type": "string" }, "ms": { "type": "number" },
+        "inputs": { "type": "object", "required": ["call_index", "reason", "prefix_tokens_est", "turns_since_progress", "failed_commands_recent", "failed_test_streak", "max_edits_same_file", "last_test_passed", "current_tier", "cache_warm"] },
+        "output": { "type": ["object", "null"], "required": ["tier", "effort", "confidence", "reason"], "properties": { "tier": { "type": "string" }, "confidence": { "type": "number" } } },
+        "error": { "type": ["string", "null"] }
+      }
+    },
+    "signals": { "type": "object", "required": ["S1", "S2", "S3", "S4", "active"] },
+    "policy": {
+      "type": "object",
+      "required": ["sha256", "version", "rules_fired", "deciding_rule", "floor", "ms", "inputs"],
+      "properties": { "rules_fired": { "type": "array", "items": { "type": "string" } }, "deciding_rule": { "type": "string" }, "floor": { "type": "object", "required": ["tier", "rules"] }, "inputs": { "type": "object" } }
+    },
+    "previous": { "type": "object", "required": ["model", "effort"] },
+    "chosen": { "type": "object", "required": ["model", "effort", "tier", "switched"], "properties": { "model": { "type": "string" }, "switched": { "type": "boolean" } } },
+    "estimate": {
+      "type": "object",
+      "required": ["prefix_tokens", "cache_warm", "stay_usd_ref", "switch_usd_ref", "payback_calls", "cache_reset", "null_reason"],
+      "properties": { "stay_usd_ref": { "type": ["number", "null"] }, "switch_usd_ref": { "type": ["number", "null"] }, "cache_warm": { "type": "object" } }
+    },
+    "evidence": { "type": "object", "required": ["edited_paths", "test_runs", "git_error"], "properties": { "edited_paths": { "type": "array" }, "test_runs": { "type": "array" } } },
+    "usage": {
+      "type": ["object", "null"],
+      "required": ["kind", "input_uncached", "input_cached", "cache_write", "output", "reasoning", "provider_raw", "latency_ms", "ttfb_ms", "cost_paid_usd", "cost_ref_usd"],
+      "properties": { "kind": { "enum": ["call", "compaction", "unrouted"] }, "latency_ms": { "type": ["number", "null"] }, "cost_ref_usd": { "type": "number" } }
+    },
+    "usage_missing_reason": { "type": ["string", "null"] },
+    "usage_error": { "type": ["string", "null"] },
+    "estimate_error": { "type": ["number", "null"] },
+    "outcome": { "type": ["object", "null"], "required": ["reward", "passed", "source"], "properties": { "passed": { "type": "boolean" }, "infra_failure": { "type": "boolean" } } },
+    "infra_failure": { "type": "boolean" }
+  }
+}

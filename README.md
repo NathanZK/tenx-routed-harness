@@ -51,3 +51,11 @@ docker build -t routed-harness/pi:1.8.0 pi
 
 Run Harbor only through `bin/harbor`. More: [ENVIRONMENT.md](ENVIRONMENT.md). The final submission also needs
 a plugin install command and one command per configuration A to F; they do not exist yet.
+
+## Traces
+
+Each routed call writes one JSON line before it runs (`decisions.jsonl`) and its provider usage after (`usage.jsonl`).
+`scripts/collect_run.py <harbor job dir> --bucket smoke|tuning|heldout --config X --attempt N` joins them with the
+Harbor reward into `traces/<bucket>/<config>/<task>/<attempt>.jsonl` and copies the raw output to `runs/...`. Format:
+`ARCHITECTURE.md` and `traces/schema/decision.v2.json`. To check a changed policy against past runs:
+`node plugin/replay.ts <policy.json> 'traces/smoke/**/*.jsonl'` (prints the changed decisions and an estimated cost).

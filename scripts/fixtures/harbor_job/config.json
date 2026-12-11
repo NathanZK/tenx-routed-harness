@@ -1,0 +1,14 @@
+{
+ "_simulated": "SIMULATED job dir that copies the Harbor 0.28.0 layout (jobs/gkey-template). No real run.",
+ "job_name": "simulated-smoke",
+ "agents": [
+  {
+   "name": "pi",
+   "model_name": "router/auto",
+   "env": {
+    "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+    "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}"
+   }
+  }
+ ]
+}

@@ -123,3 +123,13 @@ class Checking(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_v2_records_are_read_and_an_empty_file_is_invalid():
+    policy = json.loads((pathlib.Path(__file__).parent.parent / "routing-policy.json").read_text())
+    rec = {"schema": "decision.v2", "run_id": "r", "task_id": "t", "seq": 1, "reason": "continuation", "failed": {"model": None, "error": None},
+           "policy": {"sha256": "h", "floor": {"tier": None, "rules": []}}, "evidence": {"edited_paths": [], "test_runs": []},
+           "chosen": {"model": policy["models"]["cheap"]["id"]}}
+    out = cm.check([rec], policy, "h")
+    assert out["invalid"] == [] and out["records"] == 1
+    assert cm.check([], policy, "h")["invalid"]

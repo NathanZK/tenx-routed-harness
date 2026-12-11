@@ -1,0 +1,176 @@
+"""Join a Harbor job's router records into traces and copy the raw run output (#105).
+
+    python3 scripts/collect_run.py <harbor_job_dir> --bucket smoke|tuning|heldout --config X --attempt N [--out DIR]
+
+Per trial dir (it holds result.json) this writes
+    runs/<bucket>/<config>/<task>/<attempt>/        agent/router/* and Harbor's result.json, copied
+    traces/<bucket>/<config>/<task>/<attempt>.jsonl decisions joined to usage (run_id, seq) and the Harbor reward
+Fails (non-zero, nothing written for that trial) on a duplicate (run_id, seq), a record that does not validate against
+traces/schema/decision.v2.json, or any string matching AIza|sk-or- in a copied or written file.
+"""
+
+import argparse
+import json
+import pathlib
+import re
+import shutil
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SCHEMA = json.loads((ROOT / "traces/schema/decision.v2.json").read_text())
+KEY = re.compile(r"AIza|sk-or-")
+BUCKETS = ("heldout", "tuning", "smoke")
+HEADERISH = {"headers", "authorization", "x-api-key", "api-key", "cookie", "set-cookie"}
+
+
+def _kind(v):
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "boolean"
+    if isinstance(v, int):
+        return "integer"
+    return {float: "number", str: "string", list: "array", dict: "object"}[type(v)]
+
+
+def validate(value, schema=SCHEMA, path="$"):
+    """The JSON-Schema subset the schema uses: type, required, properties, enum, items. Returns error strings."""
+    errors = []
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"{path}: not one of {schema['enum']}")
+    if "type" in schema:
+        types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        k = _kind(value)
+        if k not in types and not (k == "integer" and "number" in types):
+            return errors + [f"{path}: expected {types}, got {k}"]
+    if isinstance(value, dict):
+        errors += [f"{path}.{k}: missing" for k in schema.get("required", []) if k not in value]
+        for k, sub in schema.get("properties", {}).items():
+            if k in value:
+                errors += validate(value[k], sub, f"{path}.{k}")
+    if isinstance(value, list) and "items" in schema:
+        for i, v in enumerate(value):
+            errors += validate(v, schema["items"], f"{path}[{i}]")
+    return errors
+
+
+def strip_headers(x):
+    if isinstance(x, dict):
+        return {k: strip_headers(v) for k, v in x.items() if k.lower() not in HEADERISH}
+    if isinstance(x, list):
+        return [strip_headers(v) for v in x]
+    return x
+
+
+def read_jsonl(path):
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def outcome_of(trial_dir, result):
+    reward = ((result.get("verifier_result") or {}).get("rewards") or {}).get("reward")
+    if reward is None and (trial_dir / "verifier/reward.txt").exists():
+        try:
+            reward = float((trial_dir / "verifier/reward.txt").read_text().strip())
+        except ValueError:
+            reward = None
+    pi_log = trial_dir / "agent/pi.txt"
+    # A failed model call shows reward 0 with no exception (E8): the agent log is the only evidence.
+    infra = bool(result.get("exception_info")) or (pi_log.exists() and '"errorMessage"' in pi_log.read_text(errors="replace"))
+    if reward is None:
+        return None, True
+    out = {"reward": reward, "passed": reward >= 1.0, "source": "harbor result.json"}
+    if infra:
+        out["infra_failure"] = True
+    return out, infra
+
+
+def join_trial(trial_dir, config, attempt):
+    result = json.loads((trial_dir / "result.json").read_text())
+    router = trial_dir / "agent/router"
+    decisions, usage = read_jsonl(router / "decisions.jsonl"), read_jsonl(router / "usage.jsonl")
+    seen = set()
+    for d in decisions:
+        key = (d["run_id"], d["seq"])
+        if key in seen:
+            raise SystemExit(f"{trial_dir.name}: duplicate decision {key}")
+        seen.add(key)
+    by_key = {}
+    for u in usage:
+        by_key.setdefault((u["run_id"], u["seq"]), []).append(u)
+    outcome, infra = outcome_of(trial_dir, result)
+    last = {}
+    for d in decisions:
+        last[d["run_id"]] = max(last.get(d["run_id"], 0), d["seq"])
+    out = []
+    for d in decisions:
+        rows = by_key.get((d["run_id"], d["seq"]), [])
+        main = [r for r in rows if r["usage"] is None or r["usage"]["kind"] == "call"]
+        row = main[-1] if main else None
+        extra = [r["usage"] for r in rows if r is not row and r["usage"]]  # compaction requests share the seq of the last call
+        rec = {k: v for k, v in d.items() if k != "task_id"}
+        rec.update(config=config, attempt=attempt, task_id=result["task_name"].split("/")[-1], usage=row["usage"] if row else None)
+        if row is None:
+            rec["usage_missing_reason"] = "trial ended" if d["seq"] == last[d["run_id"]] else "no usage record"
+        else:
+            rec["usage_missing_reason"] = row.get("usage_missing_reason")
+            if row.get("usage_error"):
+                rec["usage_error"] = row["usage_error"]
+        if extra:
+            rec["extra_usage"] = extra
+        est = d["estimate"]["switch_usd_ref" if d["chosen"]["switched"] else "stay_usd_ref"]
+        actual = rec["usage"]["cost_ref_usd"] if rec["usage"] else 0
+        rec["estimate_error"] = (est - actual) / actual if est is not None and actual > 0 else None
+        rec["outcome"], rec["infra_failure"] = outcome, infra
+        out.append(strip_headers(rec))
+    return out
+
+
+def collect(job_dir, bucket, config, attempt, out_dir):
+    job_dir, out_dir = pathlib.Path(job_dir), pathlib.Path(out_dir)
+    trials = sorted(p for p in job_dir.iterdir() if p.is_dir() and (p / "result.json").exists())
+    if not trials:
+        raise SystemExit(f"{job_dir}: no trial directories (a trial holds result.json)")
+    written = []
+    for trial in trials:
+        records = join_trial(trial, config, attempt)
+        if not records:
+            raise SystemExit(f"{trial.name}: no decision records (empty agent/router/decisions.jsonl)")
+        for r in records:
+            errors = validate(r)
+            if errors:
+                raise SystemExit(f"{trial.name} seq {r.get('seq')}: " + "; ".join(errors[:5]))
+        task = records[0]["task_id"]
+        text = "\n".join(json.dumps(r) for r in records) + "\n"
+        copies = [(f, f"router/{f.name}") for f in sorted((trial / "agent/router").glob("*")) if f.is_file()] + [(trial / "result.json", "result.json")]
+        for src, _ in copies:
+            if KEY.search(src.read_text(errors="replace")):
+                raise SystemExit(f"{src}: matches AIza|sk-or- (an API key); nothing written for this trial")
+        if KEY.search(text):
+            raise SystemExit(f"{trial.name}: joined trace matches AIza|sk-or-; nothing written for this trial")
+        run_dir = out_dir / "runs" / bucket / config / task / str(attempt)
+        trace = out_dir / "traces" / bucket / config / task / f"{attempt}.jsonl"
+        for src, rel in copies:
+            (run_dir / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, run_dir / rel)
+        trace.parent.mkdir(parents=True, exist_ok=True)
+        trace.write_text(text)
+        written.append(trace)
+    return written
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("job_dir")
+    ap.add_argument("--bucket", required=True, choices=BUCKETS)
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--attempt", required=True, type=int)
+    ap.add_argument("--out", default=str(ROOT))
+    a = ap.parse_args()
+    for t in collect(a.job_dir, a.bucket, a.config, a.attempt, a.out):
+        print(t)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
