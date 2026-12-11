@@ -2,8 +2,11 @@
 //   pi -e plugin/index.ts --model router/auto
 // The policy file is routing-policy.json, or $ROUTER_POLICY_FILE. Calls with no engine advice go to its default_tier.
 // Records go to $ROUTER_TRACE_DIR (default ~/.pi/router-traces): policy.jsonl, decisions.jsonl, usage.jsonl.
-// shortcut: edit and test history lives in this process, so it assumes one Pi process per task (as in a Harbor
-// trial); persist it in router state if sessions are ever resumed.
+// Evidence (edits, test runs, tier history, start sha) is kept in memory and also returned from route() as router
+// `state` (virtual-models.md, "Keep routing state"), which Pi stores on the session branch and hands back as
+// request.state. Pi rebuilds extensions on /reload, /new, /resume and /fork, so a route() that sees a state it did not
+// write itself restores from it. Evidence from tool calls after the last route() of a killed process is re-found
+// through git (diff against the restored start sha), not from state. `direct` requests get no state and change nothing.
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
@@ -38,8 +41,8 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
   const { policy, sha256 } = loaded;
   write("policy.jsonl", { loaded: true, policy_sha256: sha256, policy_version: policy.version, ignored_keys: [], policy });
 
-  const edits: Edit[] = [];
-  const testRuns: TestRun[] = [];
+  let edits: Edit[] = [];
+  let testRuns: TestRun[] = [];
   let root: string | undefined;
   let startSha: string | null = null;
   let dirtyAtStart = new Set<string>();
@@ -47,9 +50,10 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
   let callsOnTier = 0;
   let lastHadMinimum = false;
   let routedAt = 0;
-  const latencies: Record<string, number[]> = {}; // seconds per call, by tier
+  let latencies: Record<string, number[]> = {}; // seconds per call, by tier
   let seq = 0;
   let pinned = false;
+  let nonce: string | null = null; // id of the state this instance last returned or restored
   let last: any;
   let rawUsage: unknown;
 
@@ -73,7 +77,18 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     return paths;
   }
 
+  /** What survives a rebuilt extension. JSON only. */
+  const snapshot = () => ({ v: 1, nonce: `${run_id}#${seq}#${now()}`, edits, testRuns, startSha, dirtyAtStart: [...dirtyAtStart],
+    prevTier, callsOnTier, lastHadMinimum, latencies, seq, pinned });
+  const restore = (st: any) => {
+    ({ edits, testRuns, startSha, prevTier, callsOnTier, lastHadMinimum, latencies, seq, pinned, nonce } = st);
+    dirtyAtStart = new Set(st.dirtyAtStart);
+  };
+
   pi.on("session_start", async (_event: any, ctx: any) => {
+    // a new session (startup, /new, /resume, /fork, /reload) starts empty; route() restores request.state if there is one
+    edits = []; testRuns = []; prevTier = null; callsOnTier = 0; lastHadMinimum = false; latencies = {}; seq = 0; pinned = false;
+    nonce = null; dirtyAtStart = new Set(); startSha = null; routedAt = 0;
     try {
       root = (await git(ctx.cwd, ["rev-parse", "--show-toplevel"])).trim();
       dirtyAtStart = new Set(await dirtyFiles(root));
@@ -119,6 +134,9 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     name: "Routed (policy minimums apply)",
     async route(request: any, ctx: any) {
       flushUsage(null, null); // usage of a request that ended without an assistant message
+      const direct = request.reason === "direct"; // compaction summaries etc.: no state in, none out, no counters
+      const st = request.state;
+      if (!direct && st?.v === 1 && st.nonce !== nonce) restore(st); // a rebuilt extension, a fork, or /tree navigation
       let git_error: string | null = root ? null : "not a git repository at session start";
       if (root) {
         try {
@@ -146,14 +164,20 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         latency_median_s: Object.fromEntries(policy.tier_order.map((t) => [t, median(t)])),
         step_up: [], step_down: false, // #104
       });
-      callsOnTier = decision.tier === prevTier ? callsOnTier + 1 : 1;
-      prevTier = decision.tier;
-      lastHadMinimum = decision.floor.tier !== null;
-      routedAt = now();
       const chosen = decision.model_id;
       const slash = chosen.indexOf("/");
       const model = ctx.modelRegistry.find(chosen.slice(0, slash), chosen.slice(slash + 1));
-      if (!model) throw new Error(`router: ${chosen} is not in the model catalog`);
+      if (!model) { // look up first: a failed request must not advance the tier history
+        const error = `router: ${chosen} is not in the model catalog`;
+        write("decisions.jsonl", { seq: seq + 1, reason: request.reason, policy_sha256: sha256, chosen_model: chosen, tier: decision.tier, error });
+        throw new Error(error);
+      }
+      if (!direct) {
+        callsOnTier = decision.tier === prevTier ? callsOnTier + 1 : 1;
+        prevTier = decision.tier;
+        lastHadMinimum = decision.floor.tier !== null;
+        routedAt = now();
+      }
       last = {
         seq: ++seq,
         reason: request.reason,
@@ -166,6 +190,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         chosen_model: chosen,
         tier: decision.tier,
         effort: decision.effort,
+        effort_clamped: decision.effort_clamped,
         engine: advice?.engine ?? null,
         advice,
         rules_fired: decision.rules_fired,
@@ -177,7 +202,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         git_error,
       };
       write("decisions.jsonl", last);
-      return { model, thinkingLevel: decision.effort };
+      return direct ? { model, thinkingLevel: decision.effort } : { model, thinkingLevel: decision.effort, state: snapshot() };
     },
   });
 

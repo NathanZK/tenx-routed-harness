@@ -136,3 +136,43 @@ test("POLICY.md explains every rule id", () => {
 });
 
 test("step-up and step-down rule sets are filled in by #104", { todo: true }, () => {});
+
+test("OFF is raised to a floor when the pinned tier is below it (a policy the loader would reject)", () => {
+  const odd = { ...policy, pinned_tier: "cheap" };
+  const r = decide(odd, { ...base, pinned: true, floor_rules: ["M1"] });
+  assert.deepEqual([r.tier, r.rules_fired], ["strong", ["OFF", "M1"]]);
+  assert.equal(decide(odd, { ...base, pinned: true }).tier, "cheap");
+  const retry = decide(odd, { ...base, pinned: true, reason: "retry", retry_had_minimum: true });
+  assert.deepEqual(retry.rules_fired, ["OFF", "RETRY_MIN"]);
+});
+
+test("loader: pinned below the minimum, a minimum at the bottom tier, bad M1 words, bad confidence, bad efforts, unknown model", () => {
+  const p = JSON.parse(text);
+  const m1 = (over: object) => ({ ...p, floors: { ...p.floors, M1_sensitive_paths: { ...p.floors.M1_sensitive_paths, ...over } } });
+  for (const broken of [
+    { ...p, pinned_tier: "cheap" },
+    { ...p, floors: { ...p.floors, minimum_tier: "cheap" } },
+    m1({ words: ["Payment"] }), m1({ words: ["payments/"] }), m1({ token_only_after: ["API"] }), m1({ words: ["pay ment"] }),
+    { ...p, engine: { min_confidence: "0.6" } },
+    { ...p, models: { ...p.models, cheap: { ...p.models.cheap, efforts: ["off", "medium", "extreme"], default_effort: "medium" } } },
+    { ...p, models: { ...p.models, strong: { ...p.models.strong, efforts: ["low", "medium", "high", "xhigh", "off"] } } }, // off: not offered by that model
+    { ...p, models: { ...p.models, strong: { ...p.models.strong, id: "google/not-in-the-pool" } } },
+  ]) assert.throws(() => loadPolicy(JSON.stringify(broken)), /routing policy/, JSON.stringify(broken).slice(0, 80));
+});
+
+test("rejected advice contributes no effort; the tier default is used", () => {
+  const low = d({ advice: advice("cheap", { effort: "high", confidence: 0.1 }) });
+  assert.deepEqual([low.tier, low.effort, low.effort_clamped], ["cheap", "medium", null]);
+  const bad = d({ advice: advice("cheap", { effort: "xhigh" }) });
+  assert.deepEqual([bad.effort, bad.rules_fired], ["medium", ["E_INVALID"]]);
+});
+
+test("advice naming an inherited property is invalid, not a crash", () => {
+  for (const tier of ["constructor", "toString", "__proto__", "hasOwnProperty"]) assert.deepEqual(d({ advice: advice(tier) }).rules_fired, ["E_INVALID"]);
+});
+
+test("a clamped effort is recorded", () => {
+  const r = d({ advice: advice("cheap", { effort: "high" }), floor_rules: ["M1"] });
+  assert.deepEqual([r.effort, r.effort_clamped], ["medium", { from: "high", to: "medium" }]);
+  assert.equal(d({ advice: advice("strong", { effort: "high" }) }).effort_clamped, null);
+});

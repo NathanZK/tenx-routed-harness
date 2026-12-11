@@ -2,6 +2,7 @@
 // No Pi imports, so it runs under plain Node. Plain-language version: POLICY.md.
 import { createHash } from "node:crypto";
 import type { Floors } from "./rules.ts";
+import { POOL } from "./prices.ts";
 
 export type Model = { id: string; efforts: string[]; default_effort: string };
 export type Policy = {
@@ -17,13 +18,14 @@ export type Policy = {
   no_switch: { min_calls_between_switches: number; max_switch_to_stay_cost_ratio: number; always_allow_when_cache_cold: boolean };
 };
 /** Every id that can appear in rules_fired. POLICY.md must explain each (a test checks). */
-export const RULE_IDS = ["OFF", "E_LOWCONF", "E_INVALID", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "RETRY_MIN"];
+export const RULE_IDS = ["OFF", "E_INVALID", "E_LOWCONF", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "RETRY_MIN"];
 
 export type Advice = { tier: string; effort: string; confidence: number; engine: string; reason: string };
 export type Decision = {
   tier: string; model_id: string; effort: string; rules_fired: string[]; deciding_rule: string;
   floor: { tier: string | null; rules: string[] }; advice: Advice | null; overridden: boolean;
   estimate: { switch: number | null; stay: number | null };
+  effort_clamped: { from: string; to: string } | null; // the accepted advice named an effort that was not used
 };
 /** Everything decide() knows, all observed by the plugin. null means unknown (then that rule is skipped). */
 export type Input = {
@@ -49,6 +51,8 @@ function exact(name: string, value: any, keys: string[]) {
   if (have !== [...keys].sort().join(",")) throw new Error(`routing policy: ${name} must have exactly ${keys}; has ${have}`);
 }
 const strings = (v: unknown) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" && x !== "");
+const EFFORTS = ["off", "minimal", "low", "medium", "high", "xhigh"];
+const WORDLIKE = /^[a-z0-9]+$/; // the matcher compares lower-case whole words, so anything else silently never matches
 const num = (v: unknown, min: number) => typeof v === "number" && Number.isFinite(v) && v >= min;
 
 /** JSON.parse keeps the last of two equal keys silently; a policy must not. Throws on a repeat within one object. */
@@ -93,13 +97,18 @@ export function loadPolicy(text: string): { policy: Policy; sha256: string } {
     const m = p.models[t];
     if (typeof m.id !== "string" || !m.id.includes("/") || !strings(m.efforts) || !m.efforts.includes(m.default_effort))
       throw new Error(`routing policy: models.${t} is unusable`);
+    if (!m.efforts.every((e: string) => EFFORTS.includes(e))) throw new Error(`routing policy: models.${t} has an unknown effort`);
+    const pool = Object.values(POOL).find((x) => x.id === m.id);
+    if (!pool) throw new Error(`routing policy: models.${t}.id ${m.id} is not in the pool (plugin/prices.ts)`);
+    if (!m.efforts.every((e: string) => (pool.efforts as readonly string[]).includes(e)))
+      throw new Error(`routing policy: models.${t} has an effort its model does not offer`);
   }
   const n = p.floors.M2_stuck.consecutive_failed_test_runs;
   const ok = p.schema === 2 && typeof p.version === "string" && /^\d+\.\d+\.\d+$/.test(p.version) &&
     tiers.length >= 2 && strings(p.tier_order) && [...p.tier_order].sort().join() === [...tiers].sort().join() &&
     [p.default_tier, p.pinned_tier, p.floors.minimum_tier].every((t) => tiers.includes(t)) &&
     new Set(Object.values(p.models).map((m: any) => m.id)).size === tiers.length &&
-    p.engine.min_confidence >= 0 && p.engine.min_confidence <= 1 &&
+    typeof p.engine.min_confidence === "number" && p.engine.min_confidence >= 0 && p.engine.min_confidence <= 1 &&
     num(p.cost_ceiling.usd_per_task_reference, 0) && p.cost_ceiling.on_exceed === "cheap_unless_floor" &&
     num(p.latency_target.seconds_per_call_median, 0) && Number.isInteger(p.latency_target.window_calls) && p.latency_target.window_calls >= 1 &&
     p.latency_target.on_exceed === "prefer_other_tier_unless_floor" &&
@@ -108,6 +117,11 @@ export function loadPolicy(text: string): { policy: Policy; sha256: string } {
     Number.isInteger(p.no_switch.min_calls_between_switches) && p.no_switch.min_calls_between_switches >= 0 &&
     num(p.no_switch.max_switch_to_stay_cost_ratio, 1) && typeof p.no_switch.always_allow_when_cache_cold === "boolean";
   if (!ok) throw new Error("routing policy: a value is missing or of the wrong kind");
+  for (const w of [...p.floors.M1_sensitive_paths.words, ...p.floors.M1_sensitive_paths.token_only_after])
+    if (!WORDLIKE.test(w)) throw new Error(`routing policy: M1 word ${JSON.stringify(w)} must match [a-z0-9]+ (lower-case, one word)`);
+  const r = (t: string) => p.tier_order.indexOf(t);
+  if (r(p.pinned_tier) < r(p.floors.minimum_tier)) throw new Error("routing policy: pinned_tier is below floors.minimum_tier");
+  if (p.floors.minimum_tier === p.tier_order[0]) throw new Error("routing policy: floors.minimum_tier is the lowest tier, so a floor would raise nothing");
   for (const pattern of p.floors.M2_stuck.test_commands) new RegExp(pattern);
   return { policy: p, sha256: createHash("sha256").update(text).digest("hex") };
 }
@@ -116,25 +130,38 @@ export function decide(policy: Policy, input: Input): Decision {
   const rank = (t: string) => policy.tier_order.indexOf(t);
   const top = policy.tier_order.at(-1)!, bottom = policy.tier_order[0];
   const fired: string[] = [];
+  // effortFrom is only the advice that was accepted: a rejected advice contributes nothing, not even its effort.
   const finish = (tier: string, floor: Decision["floor"], est: Decision["estimate"], effortFrom: Advice | null): Decision => {
     const m = policy.models[tier];
+    const wanted = effortFrom?.effort;
     const effort = effortFrom?.tier === tier && m.efforts.includes(effortFrom.effort) ? effortFrom.effort : m.default_effort; // step 8
     return { tier, model_id: m.id, effort, rules_fired: fired, deciding_rule: fired.at(-1) ?? (input.advice ? "ENGINE" : "DEFAULT"),
-      floor, advice: input.advice, overridden: !!input.advice && input.advice.tier !== tier, estimate: est };
+      floor, advice: input.advice, overridden: !!input.advice && input.advice.tier !== tier, estimate: est,
+      effort_clamped: wanted !== undefined && wanted !== effort ? { from: wanted, to: effort } : null };
   };
   const noEstimate = { switch: input.switch_estimate, stay: input.stay_estimate };
+  // floors are computed first but applied last (step 7) and also after OFF
+  const floorRules = [...input.floor_rules];
+  if (policy.floors.retry_keeps_minimum && input.reason === "retry" && input.retry_had_minimum) floorRules.push("RETRY_MIN");
+  const floor = { tier: floorRules.length ? policy.floors.minimum_tier : null, rules: floorRules };
 
-  // 1. routing off
-  if (input.pinned) { fired.push("OFF"); return finish(policy.pinned_tier, { tier: null, rules: [] }, noEstimate, null); }
+  // 1. routing off: the pinned tier, raised to a floor if it is below one
+  if (input.pinned) {
+    fired.push("OFF");
+    let tier = policy.pinned_tier;
+    if (floor.tier && rank(tier) < rank(floor.tier)) { tier = floor.tier; fired.push(...floorRules); }
+    return finish(tier, floor, noEstimate, null);
+  }
 
   // 2. the engine's advice, if usable
   const a = input.advice;
   let tier = policy.default_tier;
+  let accepted: Advice | null = null;
   if (a) {
-    const m = policy.models[a.tier];
+    const m = Object.hasOwn(policy.models, a.tier) ? policy.models[a.tier] : undefined;
     if (!m || !m.efforts.includes(a.effort) || !(a.confidence >= 0 && a.confidence <= 1)) fired.push("E_INVALID");
     else if (a.confidence < policy.engine.min_confidence) fired.push("E_LOWCONF");
-    else tier = a.tier;
+    else { tier = a.tier; accepted = a; }
   }
 
   // 3. step-up and step-down rules (signals computed by #104)
@@ -163,10 +190,7 @@ export function decide(policy: Policy, input: Input): Decision {
   }
 
   // 7. floors last: nothing after this can lower the tier
-  const floorRules = [...input.floor_rules];
-  if (policy.floors.retry_keeps_minimum && input.reason === "retry" && input.retry_had_minimum) floorRules.push("RETRY_MIN");
-  const floor = { tier: floorRules.length ? policy.floors.minimum_tier : null, rules: floorRules };
   if (floor.tier && rank(tier) < rank(floor.tier)) { tier = floor.tier; fired.push(...floorRules); }
 
-  return finish(tier, floor, noEstimate, a);
+  return finish(tier, floor, noEstimate, accepted);
 }
