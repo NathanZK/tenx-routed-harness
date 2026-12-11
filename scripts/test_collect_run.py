@@ -119,3 +119,86 @@ def test_plain_run_without_router_keeps_result_only(tmp_path):
     shutil.rmtree(job / "simulated__task-a__AAAAAAA/agent/router")
     collect_run.collect(job, "smoke", "A", 1, tmp_path / "out")
     assert (tmp_path / "out/runs/smoke/A/task-a/1/result.json").exists() and not (tmp_path / "out/traces").exists()
+
+
+# --- review fixes (w1/10b) ---
+def job_copy(tmp_path):
+    job = tmp_path / "job"
+    shutil.copytree(JOB, job)
+    return job
+
+
+def msg(**m):
+    return json.dumps({"type": "message_end", "message": {"role": "assistant", **m}}) + "\n"
+
+
+def test_a_retried_error_followed_by_a_good_answer_is_not_an_infra_failure(tmp_path):
+    job = job_copy(tmp_path)
+    pi = job / "simulated__task-a__AAAAAAA/agent/pi.txt"
+    pi.write_text('{"type":"session"}\nnot json at all\n' + msg(stopReason="error", errorMessage="429 quota (retried)") + msg(stopReason="stop", content=[]))
+    a = lines(collect_run.collect(job, "smoke", "D", 1, tmp_path / "out")[0])
+    assert all(r["infra_failure"] is False and "infra_failure" not in r["outcome"] and r["outcome"]["reward"] == 1.0 for r in a)
+    # the last assistant message ending in error is still an infra failure, and so is an exception
+    pi.write_text(msg(stopReason="stop") + msg(stopReason="error", errorMessage="fetch failed"))
+    assert all(r["infra_failure"] for r in lines(collect_run.collect(job, "smoke", "D", 2, tmp_path / "out")[0]))
+    pi.write_text(msg(stopReason="stop"))
+    res = job / "simulated__task-a__AAAAAAA/result.json"
+    data = json.loads(res.read_text())
+    data["exception_info"] = {"type": "AgentTimeoutError"}
+    res.write_text(json.dumps(data))
+    assert all(r["infra_failure"] for r in lines(collect_run.collect(job, "smoke", "D", 3, tmp_path / "out")[0]))
+
+
+def test_usage_null_needs_a_reason_and_outcome_null_needs_infra_failure(tmp_path):
+    r = lines(collect_run.collect(JOB, "smoke", "D", 1, tmp_path)[0])[0]
+    assert collect_run.validate({**r, "usage": None, "usage_missing_reason": None}) == ["$.usage_missing_reason: required when usage is null"]
+    assert collect_run.validate({**r, "usage": None, "usage_missing_reason": "request failed"}) == []
+    assert collect_run.validate({**r, "outcome": None}) == ["$.infra_failure: must be true when outcome is null"]
+    assert collect_run.validate({**r, "outcome": None, "infra_failure": True}) == []
+
+
+def test_a_bad_receipt_leaves_no_partial_run_dir_and_the_usage_copy_has_headers_stripped(tmp_path):
+    job = job_copy(tmp_path)
+    router = job / "simulated__task-a__AAAAAAA/agent/router"
+    rows = [json.loads(x) for x in (router / "usage.jsonl").read_text().splitlines()]
+    rows[0]["usage"]["provider_raw"] = {"ok": 1, "headers": {"authorization": "Bearer abc"}}
+    (router / "usage.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows))
+    out = tmp_path / "out"
+    collect_run.collect(job, "smoke", "D", 1, out)
+    copied = (out / "runs/smoke/D/task-a/1/router/usage.jsonl").read_text()
+    assert "Bearer" not in copied and '"ok": 1' in copied
+    data = json.loads((router / "receipt.json").read_text())
+    data["calls"] += 1
+    (router / "receipt.json").write_text(json.dumps(data))
+    out2 = tmp_path / "out2"
+    with pytest.raises(SystemExit, match="calls"):
+        collect_run.collect(job, "smoke", "D", 1, out2)
+    assert not (out2 / "runs/smoke/D/task-a").exists()
+
+
+def test_a_routed_child_is_joined_and_its_estimate_is_compared_with_its_summed_cost(tmp_path):
+    job = job_copy(tmp_path)
+    router = job / "simulated__task-c__CCCCCCC/agent/router"
+    (router / "receipt.json").unlink()  # the collector rebuilds it from the trace, child calls included
+    decisions, usage = [json.loads(x) for x in (router / "decisions.jsonl").read_text().splitlines()], [json.loads(x) for x in (router / "usage.jsonl").read_text().splitlines()]
+    parent = decisions[0]
+    kid = "simulated:child1:7:8"
+    new_d, new_u = [], []
+    for seq, cost in ((1, 0.002), (2, 0.003)):
+        d = json.loads(json.dumps(parent))
+        d.update(run_id=kid, seq=seq, level="subtask", parent={"run_id": parent["run_id"], "seq": 1}, reason="user", spec_tokens=47)
+        d["estimate"]["subtask_usd_ref"] = 0.004 if seq == 1 else None
+        u = json.loads(json.dumps(usage[0]))
+        u.update(run_id=kid, seq=seq)
+        u["usage"]["cost_ref_usd"] = cost
+        new_d.append(d); new_u.append(u)
+    (router / "decisions.jsonl").write_text("".join(json.dumps(x) + "\n" for x in decisions + new_d))
+    (router / "usage.jsonl").write_text("".join(json.dumps(x) + "\n" for x in usage + new_u))
+    recs = lines(collect_run.collect(job, "smoke", "D", 1, tmp_path / "out")[2])
+    first, second = [r for r in recs if r["run_id"] == kid]
+    assert first["parent"]["seq"] == 1 and first["level"] == "subtask"
+    assert abs(first["estimate_error"] - (0.004 - 0.005) / 0.005) < 1e-9  # estimate vs the child's summed cost
+    assert second["estimate_error"] is None
+    assert all(collect_run.validate(r) == [] for r in recs)
+    rebuilt = json.loads((tmp_path / "out/runs/smoke/D/task-c/1/router/receipt.json").read_text())
+    assert rebuilt["child_calls"] == 3  # two routed child calls, plus the legacy sub-task record already in the fixture

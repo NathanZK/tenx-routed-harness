@@ -1,0 +1,32 @@
+  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:03:17 0:00:00
+adhoc • pi
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          1 │ 0.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     1 │
+└────────┴───────┘
+
+┏━━━━━━━━━━━━┳━━━━━━━┓
+┃ Exception  ┃ Count ┃
+┡━━━━━━━━━━━━╇━━━━━━━┩
+│ ValueError │     1 │
+└────────────┴───────┘
+
+Job Info
+Total runtime: 3m 17s
+Results written to 
+/Users/nathankebede/Desktop/tenxStory/rh-harbor-spike/evidence/switch-test/setti
+ngs-honoured/jobs/2026-12-12__01-47-28/result.json
+Inspect results by running `harbor view 
+/Users/nathankebede/Desktop/tenxStory/rh-harbor-spike/evidence/switch-test/setti
+ngs-honoured/jobs`
+Share results by running `harbor upload 
+/Users/nathankebede/Desktop/tenxStory/rh-harbor-spike/evidence/switch-test/setti
+ngs-honoured/jobs/2026-12-12__01-47-28`
+

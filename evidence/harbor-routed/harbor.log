@@ -1,0 +1,28 @@
+LiteLLM could not resolve model 'router/auto'; passing it unchanged to the agent. For an OpenAI-compatible endpoint, use openai/<model-id> with OPENAI_API_KEY and OPENAI_BASE_URL. Use --api-format if supported, or --api-key-name and --base-url to override the connection.
+LiteLLM could not resolve model 'router/auto'; passing it unchanged to the agent. For an OpenAI-compatible endpoint, use openai/<model-id> with OPENAI_API_KEY and OPENAI_BASE_URL. Use --api-format if supported, or --api-key-name and --base-url to override the connection.
+  1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:02:10 0:00:00
+adhoc • pi • router/auto
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 1.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 2m 10s
+Results written to 
+/Users/nathankebede/Desktop/tenxStory/routed-harness/evidence/harbor-routed/jobs
+/2026-12-12__02-13-25/result.json
+Inspect results by running `harbor view 
+/Users/nathankebede/Desktop/tenxStory/routed-harness/evidence/harbor-routed/jobs
+`
+Share results by running `harbor upload 
+/Users/nathankebede/Desktop/tenxStory/routed-harness/evidence/harbor-routed/jobs
+/2026-12-12__02-13-25`
+

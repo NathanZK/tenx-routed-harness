@@ -1,0 +1,12 @@
+{
+  "providers": {
+    "stubA": {
+      "baseUrl": "http://host.docker.internal:8771/v1", "api": "openai-completions", "apiKey": "stub-not-a-secret",
+      "models": [{ "id": "stub-a", "name": "Stub A", "reasoning": true, "contextWindow": 3000, "maxTokens": 1000 }]
+    },
+    "stubB": {
+      "baseUrl": "http://host.docker.internal:8772/v1", "api": "openai-completions", "apiKey": "stub-not-a-secret",
+      "models": [{ "id": "stub-b", "name": "Stub B", "reasoning": true, "contextWindow": 3000, "maxTokens": 1000 }]
+    }
+  }
+}

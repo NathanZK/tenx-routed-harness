@@ -19,5 +19,9 @@ export function validate(value: any, schema: any = SCHEMA, path = "$"): string[]
     for (const [key, sub] of Object.entries(schema.properties ?? {})) if (key in value) errors.push(...validate(value[key], sub, `${path}.${key}`));
   }
   if (Array.isArray(value) && schema.items) value.forEach((v, i) => errors.push(...validate(v, schema.items, `${path}[${i}]`)));
+  if (schema === SCHEMA && path === "$" && value && typeof value === "object") { // cross-field rules the subset keywords cannot say
+    if (value.usage === null && !(typeof value.usage_missing_reason === "string" && value.usage_missing_reason)) errors.push("$.usage_missing_reason: required when usage is null");
+    if (value.outcome === null && value.infra_failure !== true) errors.push("$.infra_failure: must be true when outcome is null");
+  }
   return errors;
 }

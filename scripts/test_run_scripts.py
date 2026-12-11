@@ -8,7 +8,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import select_tuning
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# Must equal HELDOUT.md of PR #115 (official list, in order). Once HELDOUT.md lists IDs, the test reads the file instead.
+# The official list (HELDOUT.md, PR #115), in order; the test checks the file and this copy agree.
 OFFICIAL = ["nesquena__hermes-webui-330_interface", "pyinfra-dev__pyinfra-1679_interface", "copier-org__copier-2646",
             "olofk__fusesoc-776_interface", "sigma67__ytmusicapi-909_interface"]
 
@@ -18,8 +18,8 @@ def run(*a, cwd=ROOT):
 
 
 def test_heldout_list_matches_official():
-    ids = re.findall(r"[\w-]+__[\w.-]+", (ROOT / "HELDOUT.md").read_text())
-    assert select_tuning.ids(ROOT / "tasks/heldout.txt") == (ids if ids else OFFICIAL)
+    ids = re.findall(r"^\d+\. `([^`]+)`", (ROOT / "HELDOUT.md").read_text(), re.M)
+    assert ids == OFFICIAL and select_tuning.ids(ROOT / "tasks/heldout.txt") == OFFICIAL
 
 
 def test_tuning_list_disjoint_and_deterministic():

@@ -14,6 +14,8 @@ Status labels: **Implemented** · **Verified** (run here) · **Documented** (rea
 | Pi tool loop through Harbor with a scripted stand-in model | Verified |
 | Real model calls (Gemini 3.5 Flash-Lite) in Pi and Harbor, with a probe extension | Verified |
 | Network restriction on task copies | Verified |
+| Router plugin installed by `scripts/install-plugin.sh`, loaded in Harbor, policy switches the model at the next call | Verified with stand-in providers (E11); real providers not run |
+| Compaction event in Pi 1.8.0 | Verified with a stand-in (E12) |
 
 ## Intended (Proposed)
 
@@ -96,6 +98,6 @@ Detail: [PI_INTEGRATION.md](PI_INTEGRATION.md), [PROVIDER_RESEARCH.md](PROVIDER_
 | Level | Context the work receives | Cost shape |
 |---|---|---|
 | Between calls | Pi's full history as Pi builds it; the prefix grows each call and its cache stays warm while one model serves it | stay = cached prefix at the read rate; a switch pays the whole prefix uncached (`estimate.ts`) |
-| Sub-task (`plugin/subtask.ts`) | system prompt, tools and the written spec only (base request plus a few hundred tokens); never the history | always a cold cache, so the cheapest moment to pick a tier; no write premium on this pool |
+| Sub-task (`plugin/subtask.ts`) | system prompt, tools and the written spec only (base request plus a few hundred tokens); never the history | always a cold cache, so the cheapest moment to pick a tier; no write premium on this pool; the child runs `router/auto`, so its calls are routed by the same engine and policy (parent floor inherited as `INHERITED`) |
 
-Honest limits: the parent decides whether to call `subtask`, so a task may never use it (report the call rate per configuration; if 0, say so in KNOWN_GAPS). The extra tool changes the request prefix by a constant for the whole run compared with configurations A and B; this is not a mid-run rewrite. The child is a concrete-model process: its own calls are not routed again.
+Honest limits: the parent decides whether to call `subtask`, so a task may never use it (report the call rate per configuration; if 0, say so in KNOWN_GAPS). The extra tool changes the request prefix by a constant for the whole run compared with configurations A and B; this is not a mid-run rewrite. The child is a routed Pi process of its own (depth 1: it has no `subtask` tool); its records carry `parent` and share the trace files.
