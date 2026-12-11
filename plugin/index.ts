@@ -182,7 +182,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     compacting = false;
     for (const c of Object.values(caches)) c.reset_reason = "compaction";
     const e = event?.compactionEntry, after = ctx?.getContextUsage?.()?.tokens;
-    const size = typeof e?.tokensAfter === "number" ? e.tokensAfter : typeof e?.summary === "string" ? Math.ceil(e.summary.length / 4) : typeof after === "number" ? after : null;
+    const size = typeof after === "number" ? after : typeof e?.summary === "string" ? Math.ceil(e.summary.length / 4) : null; // getContextUsage is documented; tokensAfter is not
     lastPrompt = size; lastOutput = 0; newToolChars = 0;
   });
 
@@ -365,7 +365,10 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
       };
       write("decisions.jsonl", last);
       decisions.push(last);
-      return direct ? { model, thinkingLevel: decision.effort } : { model, thinkingLevel: decision.effort, state: snapshot() };
+      if (direct) return { model, thinkingLevel: decision.effort };
+      const state = snapshot();
+      nonce = state.nonce; // Pi hands this state back on the next request; if it never matches, restore() rolls the run back every call
+      return { model, thinkingLevel: decision.effort, state };
     },
   });
 

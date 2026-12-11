@@ -41,7 +41,7 @@ the virtual model's `route()` or by `pi.setModel()` from a `turn_end` handler is
 Method: each stub server logs every request it receives; the requested model (decision record, `route()` event) is compared
 call by call with the server that got the request and Pi's `message_end` provider/model. Evidence: `evidence/switch-test/`
 (`FINDINGS.md`, both methods) and, with the real plugin and its policy making the switch, `evidence/harbor-routed/` and
-`evidence/harbor-routed/jobs/2026-12-12__02-13-25/task__KPbmon4/agent/router/` (E11 in EXPERIMENTS.md). Also observed: `-m router/auto` is accepted by Harbor's `pi` adapter without a
+`runs/smoke/stub-routed/harbor-routed/1/router/` (E11 in EXPERIMENTS.md). Also observed: `-m router/auto` is accepted by Harbor's `pi` adapter without a
 key (never pass `--base-url`), mounted `models.json` and `settings.json` are honoured, `reasoning_content` is replayed only to the
 model that produced it, and compaction fires (E12). **Not verified:** real providers, Gemini to OpenAI replay (thought signatures,
 tool-call id rewriting), cache effects of a switch; those are in the owner's live runbook.

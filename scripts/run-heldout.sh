@@ -7,7 +7,7 @@ dry=0; [ "${1:-}" = --dry-run ] && dry=1
 cd "$ROOT"
 echo "HEAD $(git rev-parse HEAD)"
 if [ "$dry" = 0 ]; then  # freeze guard: what runs must be what is committed
-  dirty=$(git status --porcelain -- plugin routing-policy.json pi DECISIONS.md tasks/heldout.txt)
+  dirty=$(git status --porcelain -- plugin routing-policy.json pi DECISIONS.md tasks/heldout.txt scripts/run-config.sh)
   [ -z "$dirty" ] || { echo "refusing: uncommitted changes in the frozen files:" >&2; echo "$dirty" >&2; exit 1; }
 fi
 flag=(); [ "$dry" = 1 ] && flag=(--dry-run)

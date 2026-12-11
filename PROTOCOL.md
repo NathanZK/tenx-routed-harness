@@ -1,7 +1,7 @@
 # Run protocol
 
 **Infrastructure failure** (not a task failure): Harbor wrote no reward; an exception before the agent's first model call;
-a 429 or 503 that Pi's three retries did not clear (`"errorMessage"` in `agent/pi.txt`, or an exception in `result.json`);
+a 429 or 503 that Pi's retries did not clear (the last assistant message in `agent/pi.txt` has `stopReason: "error"`, or an exception in `result.json`; a retry that then succeeded is not a failure, even though `agent/pi.txt` then holds an `errorMessage`);
 a Docker, image-pull or build failure (WSL2/DNS note in ENVIRONMENT.md). **Task failure**: the agent ran and the reward is 0.
 `analyze.py` shows an infra failure with its recorded reason and counts it as neither pass nor fail.
 
@@ -10,7 +10,7 @@ in the run log below (config, task, date, reason). A task failure is never rerun
 
 **429/503.** Do not loop on a rate-limit. Stop that provider for the day, record it, resume the next day. `scripts/run-config.sh`
 and `scripts/run-heldout.sh` skip a combination that already has `runs/<bucket>/<config>/<task>/<attempt>/result.json`, so
-re-invoking resumes. To rerun an infra failure, move its `runs/` and `traces/` directories to `runs-infra/` first.
+re-invoking resumes. To rerun an infra failure do not move or delete anything: run `scripts/run-config.sh <config> <file with the task id> 2 --bucket heldout` (a third time: `3`). Attempt 1 is kept as it is, the rerun is attempt 2, and `analyze.py` pools the valid attempts. A collector abort (key in a file, receipt mismatch) stops the `run-heldout.sh` loop; fix the cause and re-invoke, it resumes.
 
 **Quota budget.** Free tiers only (D12). OpenRouter `:free`: 50 requests/day per account. Gemini free tier: see
 `PROVIDER_RESEARCH.md`. Calls per task are **unmeasured** (a Pi task is guessed at 20-60 calls); the owner measures with two
@@ -24,8 +24,8 @@ pilots first.
 
 **Run order.** 1) pilot: one tuning task with A and one with B (`--bucket smoke`), read calls per task from the traces;
 2) size the budget above; 3) tuning runs A, B, D, E (F on 10 tasks); 4) name BEST by the D23 rule and commit; 5) held-out:
-`scripts/run-heldout.sh` (it prints the commit it runs at and refuses if `plugin/`, `routing-policy.json`, `pi/`, `DECISIONS.md`
-or `tasks/heldout.txt` have uncommitted changes).
+`scripts/run-heldout.sh` (it prints the commit it runs at and refuses if `plugin/`, `routing-policy.json`, `pi/`, `DECISIONS.md`,
+`tasks/heldout.txt` or `scripts/run-config.sh` have uncommitted changes).
 
 ## Run log (reruns)
 

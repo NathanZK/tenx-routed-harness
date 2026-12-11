@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "bb5ebd46-368b-4463-96a2-31e797308c8a",
+    "id": "e01a157d-9116-41aa-9cb9-e9ec5a2787f5",
     "task_name": "routed-harness/harbor-routed",
-    "trial_name": "task__KPbmon4",
-    "trial_uri": "file:///Users/nathankebede/Desktop/tenxStory/routed-harness/evidence/harbor-routed/jobs/2026-12-12__02-13-25/task__KPbmon4",
+    "trial_name": "task__Bc7LRuu",
+    "trial_uri": "file:///Users/nathankebede/Desktop/tenxStory/rh-eval/evidence/harbor-routed/jobs/2026-12-12__02-49-10/task__Bc7LRuu",
     "task_id": {
         "path": "experiments/harbor-routed/task"
     },
@@ -21,8 +21,8 @@
             "download_dir": null,
             "source": null
         },
-        "trial_name": "task__KPbmon4",
-        "trials_dir": "/Users/nathankebede/Desktop/tenxStory/routed-harness/evidence/harbor-routed/jobs/2026-12-12__02-13-25",
+        "trial_name": "task__Bc7LRuu",
+        "trials_dir": "/Users/nathankebede/Desktop/tenxStory/rh-eval/evidence/harbor-routed/jobs/2026-12-12__02-49-10",
         "install_only": false,
         "timeout_multiplier": 1.0,
         "agent_timeout_multiplier": null,
@@ -78,31 +78,31 @@
             "mounts": [
                 {
                     "type": "bind",
-                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/evidence/harbor-routed/agent-dir/extensions/router",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/rh-eval/evidence/harbor-routed/agent-dir/extensions/router",
                     "target": "/root/.pi/agent/extensions/router",
                     "read_only": true
                 },
                 {
                     "type": "bind",
-                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/experiments/harbor-routed/policy.stub.json",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/rh-eval/experiments/harbor-routed/policy.stub.json",
                     "target": "/root/.pi/agent/policy.stub.json",
                     "read_only": true
                 },
                 {
                     "type": "bind",
-                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/experiments/harbor-routed/pool.stub.json",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/rh-eval/experiments/harbor-routed/pool.stub.json",
                     "target": "/root/.pi/agent/pool.stub.json",
                     "read_only": true
                 },
                 {
                     "type": "bind",
-                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/experiments/harbor-routed/models.stub.json",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/rh-eval/experiments/harbor-routed/models.stub.json",
                     "target": "/root/.pi/agent/models.json",
                     "read_only": true
                 },
                 {
                     "type": "bind",
-                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/evidence/harbor-routed/agent-dir/settings.json",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/rh-eval/evidence/harbor-routed/agent-dir/settings.json",
                     "target": "/root/.pi/agent/settings.json",
                     "read_only": true
                 }
@@ -120,7 +120,7 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "27ed5bad-505b-4379-92de-a9e28c615670",
+        "job_id": "692530e5-e507-4a80-9e83-e1a88c53732f",
         "source_trial": null
     },
     "agent_info": {
@@ -132,13 +132,13 @@
         }
     },
     "agent_result": {
-        "n_input_tokens": 13482,
+        "n_input_tokens": 13480,
         "n_cache_tokens": 0,
         "n_output_tokens": 70,
         "cost_usd": null,
         "model_usage": {
             "router/auto": {
-                "n_input_tokens": 13482,
+                "n_input_tokens": 13480,
                 "n_cache_tokens": 0,
                 "n_output_tokens": 70,
                 "cost_usd": null
@@ -154,23 +154,23 @@
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-11T23:13:28.359449Z",
-    "finished_at": "2026-12-11T23:15:38.351029Z",
+    "started_at": "2026-12-11T23:49:13.617325Z",
+    "finished_at": "2026-12-11T23:51:18.549365Z",
     "environment_setup": {
-        "started_at": "2026-12-11T23:13:28.442852Z",
-        "finished_at": "2026-12-11T23:13:31.517296Z"
+        "started_at": "2026-12-11T23:49:13.694839Z",
+        "finished_at": "2026-12-11T23:49:16.734812Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-11T23:13:31.517368Z",
-        "finished_at": "2026-12-11T23:15:32.908624Z"
+        "started_at": "2026-12-11T23:49:16.734901Z",
+        "finished_at": "2026-12-11T23:51:13.426771Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-11T23:15:32.913112Z",
-        "finished_at": "2026-12-11T23:15:34.085432Z"
+        "started_at": "2026-12-11T23:51:13.428473Z",
+        "finished_at": "2026-12-11T23:51:14.427269Z"
     },
     "verifier": {
-        "started_at": "2026-12-11T23:15:34.382251Z",
-        "finished_at": "2026-12-11T23:15:34.665611Z"
+        "started_at": "2026-12-11T23:51:14.636403Z",
+        "finished_at": "2026-12-11T23:51:14.871679Z"
     },
     "step_results": null,
     "reward_valid": true

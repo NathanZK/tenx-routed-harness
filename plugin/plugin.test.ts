@@ -352,6 +352,38 @@ test("state: cache warmth and reference spend survive a rebuild (#54)", async ()
   assert.equal(last(b).estimate.null_reason, null);
 });
 
+// --- final audit: the returned state must not roll the run back (#125 review BLOCKER) ---
+for (const copy of [false, true]) {
+  test(`state returned by route() does not roll back the next request (${copy ? "JSON copy, as Pi persists it" : "same object"})`, async () => {
+    const s = setup({ engine: fake, now: clock() });
+    await s.handlers.session_start({}, s.ctx);
+    const r1 = await s.route();
+    settle(s, usage({ input: 1_000_000, output: 100 }));
+    const bash = (n: number) => ({ toolName: "bash", isError: true, input: { command: `ls missing${n}` }, toolCallId: `b${n}`, structuredContent: { exit_code: 1 } });
+    for (let i = 0; i < 3; i++) s.handlers.tool_result(bash(i), s.ctx);
+    await s.commands.route.handler("off", s.ctx);
+    // the request carries r1's state, the one Pi stored after call 1
+    await s.route("continuation", { state: copy ? JSON.parse(JSON.stringify(r1.state)) : r1.state });
+    const d = last(s);
+    assert.notEqual(d.estimate.prefix_tokens, null);
+    assert.ok(d.signals.S1 > 0);
+    assert.ok(d.estimate.spent_usd_ref > 0);
+    assert.equal(d.policy.pinned, true); // /route off survives
+  });
+}
+
+test("a real rebuild (new build() given the state) still restores", async () => {
+  const s = setup({ engine: fake, now: clock() });
+  await s.handlers.session_start({}, s.ctx);
+  await s.route();
+  settle(s, usage({ input: 1_000_000, output: 100 }));
+  const r2 = await s.route();
+  const b = setup({ engine: fake, now: clock() });
+  await b.handlers.session_start({}, b.ctx);
+  await b.route("continuation", { state: JSON.parse(JSON.stringify(r2.state)) });
+  assert.ok(last(b).estimate.spent_usd_ref > 0);
+});
+
 // --- review fixes (w1/10b) ---
 test("the prefix grows by output only: reasoning is billed but never re-sent, and Pi's output already holds it", async () => {
   const s = setup({ engine: fake, now: clock() });
@@ -385,6 +417,12 @@ test("session_compact resets the prefix estimate: from the compaction summary, o
   await t.route();
   assert.equal(last(t).estimate.prefix_tokens, 5000);
   assert.equal(last(t).estimate.cache_reset, "compaction");
+  // the documented getContextUsage wins over the summary guess; the undocumented tokensAfter is ignored
+  const u = setup({ engine: fake, now: clock() });
+  await u.route(); settle(u, cheapWarm);
+  u.handlers.session_compact({ compactionEntry: { summary: "x".repeat(8000), tokensAfter: 99999 } }, { ...u.ctx, getContextUsage: () => ({ tokens: 5000 }) });
+  await u.route();
+  assert.equal(last(u).estimate.prefix_tokens, 5000);
 });
 
 test("a direct request is priced at the tier it was routed to, and an effort change on it resets no cache", async () => {

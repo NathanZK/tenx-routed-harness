@@ -48,9 +48,9 @@ Record each result in EXPERIMENTS.md (new rows E13+) and KNOWN_GAPS.md; paste ra
 
 ## C. Harbor pilots (QUOTA except oracle)
 
-1. **Task addressing (D24), no model call:** `bin/harbor run -t swe-rebench/<first id in tasks/tuning.txt> -a oracle -o jobs -y`.
-   Success: reward 1.0. This does not open a held-out task. If `-t` fails, the fallback is `-d <dataset> -i '*<id>'` (D24); the first real
-   held-out job is the only full proof the five held-out IDs resolve.
+1. **Task addressing (D24), no model call:** `bin/harbor run -d swe-rebench/swe-rebench-leaderboard -i '*<first id in tasks/tuning.txt>' -a oracle -o jobs -y`.
+   Success: reward 1.0. Held-out jobs use the same path (D24, all five IDs are in the leaderboard CSV); this check does not open a held-out task,
+   so the first real held-out job is the only full proof that `*<id>` matches exactly one task for each.
 2. **Tuning oracle check (TUNING.md rule 4):** for each ID in `tasks/tuning.txt`: `bin/harbor run -d swe-rebench/swe-rebench-leaderboard -i '*<id>' -a oracle -o jobs -y`.
    Replace a failing ID once from `tasks/tuning-replacements.txt`, commit the swap and reason before any model run.
 3. **Pilots (QUOTA):** `scripts/run-config.sh A tasks/tuning.txt 1 --bucket smoke` stopped after one task (Ctrl-C), then the same with `B`. Calls per
@@ -76,11 +76,14 @@ Record each result in EXPERIMENTS.md (new rows E13+) and KNOWN_GAPS.md; paste ra
 scripts/run-heldout.sh --dry-run        # 15 harbor commands, no spend
 scripts/run-heldout.sh                  # A, B, BEST x 5 tasks, resumable (skips a combination that has result.json)
 python3 scripts/analyze.py --heldout --write-results RESULTS.md
-git grep -nE 'AIza|sk-or-' -- runs traces .       # must print nothing
+git grep -nE 'AIza|sk-or-' -- runs traces results RESULTS.md     # must print nothing
 git add runs/heldout traces/heldout RESULTS.md results && git commit    # also the decision records (traces/heldout/**)
 ```
 Calls per task are unmeasured, so plan by the pilot: B/D/E share OpenRouter's 50 per day, so spread the 10 non-A runs across days.
 Reruns: an infra failure is rerun at most twice on the next quota day, listed in PROTOCOL.md's run log; a task failure is never rerun; a failed run keeps its real output.
+Rerun command (attempt 1 stays on disk; `run-config.sh` skips an attempt that has a `result.json` and runs the next one, and `analyze.py` pools the valid attempts):
+`echo <task id> > /tmp/ids.txt && scripts/run-config.sh <config> /tmp/ids.txt 2 --bucket heldout`.
+If the collector aborts (for example a key found in a file, or a receipt that disagrees with the trace), `set -e` stops `run-heldout.sh` at that combination; fix the cause and run it again, it resumes at the first combination without a result.
 Success: each combination has `runs/heldout/<config>/<task>/1/` (reward), `traces/heldout/` for BEST (decision records, receipt) and a RESULTS.md row.
 Do not hand-edit RESULTS.md.
 

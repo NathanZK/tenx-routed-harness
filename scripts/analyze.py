@@ -15,6 +15,10 @@ import math
 import pathlib
 import random
 import re
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import collect_run  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SEED, BOOT = 20261212, 10000
@@ -69,16 +73,19 @@ def load_attempt(root, bucket, cfg, task, a, pr, plain_model):
     exc = res.get("exception_info")
     if exc:
         fail = "infra failure: " + (exc.get("exception_type") or exc.get("type") or "exception") if isinstance(exc, dict) else f"infra failure: {exc}"
-    pi_log = run / "agent/pi.txt"
-    if reward is not None and not fail and pi_log.exists() and '"errorMessage"' in pi_log.read_text(errors="replace"):
-        fail = "infra failure: errorMessage in agent/pi.txt"
+    trace = pathlib.Path(root) / "traces" / bucket / cfg / task / f"{a}.jsonl"
+    recs = [json.loads(l) for l in trace.read_text().splitlines() if l.strip()] if trace.exists() else []
+    flagged = [r["infra_failure"] for r in recs if "infra_failure" in r]
+    # Same rule as the collector: only the LAST assistant message counts (a 429 that Pi retried, then answered, is not a failure).
+    # The collector's own verdict in the trace wins when there is one.
+    infra = flagged[-1] if flagged else collect_run.last_assistant_stop(run / "agent/pi.txt") == "error"
+    if reward is not None and not fail and infra:
+        fail = "infra failure: last assistant message ended in error"
     if reward is None and not fail:
         fail = "infra failure: no reward written"
     at = {"reward": reward, "fail": fail, "wall": secs(res), "calls": None, "switches": None, "lat": [], "dec_ms": None, "src": src,
           "tok": {}, "paid": 0.0, "trace": False}
-    trace = pathlib.Path(root) / "traces" / bucket / cfg / task / f"{a}.jsonl"
     if trace.exists():
-        recs = [json.loads(l) for l in trace.read_text().splitlines() if l.strip()]
         at["src"].append(str(trace.relative_to(root)))
         at.update(trace=True, calls=len(recs), switches=sum(r["chosen"]["switched"] for r in recs),
                   dec_ms=sum(r["engine"]["ms"] + r["policy"]["ms"] for r in recs))

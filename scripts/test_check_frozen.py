@@ -11,7 +11,7 @@ def sh(cwd, *a):
 def test_check_frozen(tmp_path):
     g = lambda *a: sh(tmp_path, "git", "-c", "user.name=t", "-c", "user.email=t@t", *a)
     g("init", "-q")
-    for f, t in [("plugin/a.ts", "1"), ("routing-policy.json", "{}"), ("DECISIONS.md", "d"), ("README.md", "r")]:
+    for f, t in [("plugin/a.ts", "1"), ("routing-policy.json", "{}"), ("DECISIONS.md", "d"), ("README.md", "r"), ("scripts/run-config.sh", "x")]:
         (tmp_path / f).parent.mkdir(exist_ok=True)
         (tmp_path / f).write_text(t)
     g("add", ".")
@@ -27,4 +27,8 @@ def test_check_frozen(tmp_path):
     g("commit", "-qam", "edit")  # committed since the tag
     r = sh(tmp_path, SCRIPT, "frozen")
     assert r.returncode == 1 and "CHANGED since frozen" in r.stdout and "plugin/a.ts" in r.stdout
+    g("tag", "second")
+    (tmp_path / "scripts/run-config.sh").write_text("y")  # the held-out runner is frozen
+    r = sh(tmp_path, SCRIPT, "second")
+    assert r.returncode == 1 and "scripts/run-config.sh" in r.stdout
     assert sh(tmp_path, SCRIPT, "nope").returncode == 2

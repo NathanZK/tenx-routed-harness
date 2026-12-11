@@ -26,7 +26,13 @@ export function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, s
   build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, engine: "engine" in opts ? opts.engine : none, now: opts.now, stderr: opts.stderr ?? (() => {}), spawn: opts.spawn });
   const ctx = { cwd: "/repo", modelRegistry: { find: opts.find ?? ((provider: string, id: string) => ({ provider, id })) }, ui: { notify: (m: string) => notices.push(m) } };
   const notices: string[] = [];
-  const route = (reason = "continuation", extra: object = {}) => model.route({ reason, thinkingLevel: "high", ...extra }, ctx);
+  // Like Pi: the state a route returns is persisted (as JSON) and handed back with the next request.
+  let state: any;
+  const route = async (reason = "continuation", extra: object = {}) => {
+    const r = await model.route({ reason, thinkingLevel: "high", ...(state ? { state } : {}), ...extra }, ctx);
+    if (r?.state) state = JSON.parse(JSON.stringify(r.state));
+    return r;
+  };
   const records = (f: string) => readFileSync(join(traces, f), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   return { handlers, commands, route, ctx, records, notices, calls, tools, handlerNames: () => Object.keys(handlers), dir: traces };
 }
