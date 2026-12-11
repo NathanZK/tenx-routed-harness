@@ -1,0 +1,172 @@
+// The routing policy (schema 2): strict loading and decide(). The engine only advises; decide() has the last word.
+// No Pi imports, so it runs under plain Node. Plain-language version: POLICY.md.
+import { createHash } from "node:crypto";
+import type { Floors } from "./rules.ts";
+
+export type Model = { id: string; efforts: string[]; default_effort: string };
+export type Policy = {
+  schema: 2; version: string; about: string;
+  models: Record<string, Model>;
+  tier_order: string[]; default_tier: string; pinned_tier: string;
+  engine: { min_confidence: number };
+  cost_ceiling: { usd_per_task_reference: number; on_exceed: "cheap_unless_floor" };
+  latency_target: { seconds_per_call_median: number; window_calls: number; on_exceed: "prefer_other_tier_unless_floor" };
+  floors: Floors & { about: string; minimum_tier: string; retry_keeps_minimum: boolean };
+  step_up: Record<string, unknown>;
+  step_down: Record<string, unknown>;
+  no_switch: { min_calls_between_switches: number; max_switch_to_stay_cost_ratio: number; always_allow_when_cache_cold: boolean };
+};
+/** Every id that can appear in rules_fired. POLICY.md must explain each (a test checks). */
+export const RULE_IDS = ["OFF", "E_LOWCONF", "E_INVALID", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "RETRY_MIN"];
+
+export type Advice = { tier: string; effort: string; confidence: number; engine: string; reason: string };
+export type Decision = {
+  tier: string; model_id: string; effort: string; rules_fired: string[]; deciding_rule: string;
+  floor: { tier: string | null; rules: string[] }; advice: Advice | null; overridden: boolean;
+  estimate: { switch: number | null; stay: number | null };
+};
+/** Everything decide() knows, all observed by the plugin. null means unknown (then that rule is skipped). */
+export type Input = {
+  pinned: boolean;
+  advice: Advice | null;
+  reason: string;                       // user | continuation | retry | direct
+  floor_rules: string[];                // M1 / M2, from rules.requiredRules
+  retry_had_minimum: boolean;           // this is a retry of a call that had a minimum
+  prev_tier: string | null;
+  calls_on_tier: number | null;         // consecutive completed calls on prev_tier
+  cache_warm: boolean;
+  switch_estimate: number | null;       // #54 fills these; null until then
+  stay_estimate: number | null;
+  spent_usd: number | null;             // reference cost so far in the task; null until #54
+  next_call_usd: number | null;
+  latency_median_s: Record<string, number | null>;
+  step_up: string[];                    // rule ids of active step-up signals (#104 fills)
+  step_down: boolean;                   // #104 fills
+};
+
+function exact(name: string, value: any, keys: string[]) {
+  const have = Object.keys(value ?? {}).sort().join(",");
+  if (have !== [...keys].sort().join(",")) throw new Error(`routing policy: ${name} must have exactly ${keys}; has ${have}`);
+}
+const strings = (v: unknown) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" && x !== "");
+const num = (v: unknown, min: number) => typeof v === "number" && Number.isFinite(v) && v >= min;
+
+/** JSON.parse keeps the last of two equal keys silently; a policy must not. Throws on a repeat within one object. */
+function noDuplicateKeys(text: string) {
+  const stack: (Set<string> | null)[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      const top = stack.at(-1);
+      let k = j + 1;
+      while (/\s/.test(text[k] ?? "")) k++;
+      if (top && text[k] === ":") {
+        const key = JSON.parse(text.slice(i, j + 1));
+        if (top.has(key)) throw new Error(`routing policy: duplicate key ${JSON.stringify(key)}`);
+        top.add(key);
+      }
+      i = j;
+    } else if (c === "{") stack.push(new Set());
+    else if (c === "[") stack.push(null);
+    else if (c === "}" || c === "]") stack.pop();
+  }
+}
+
+/** Throws on any unknown, missing, duplicate or unusable key: a policy is applied whole or not at all. */
+export function loadPolicy(text: string): { policy: Policy; sha256: string } {
+  const p = JSON.parse(text);
+  noDuplicateKeys(text);
+  exact("the file", p, ["schema", "version", "about", "models", "tier_order", "default_tier", "pinned_tier", "engine",
+    "cost_ceiling", "latency_target", "floors", "step_up", "step_down", "no_switch"]);
+  exact("engine", p.engine, ["min_confidence"]);
+  exact("cost_ceiling", p.cost_ceiling, ["usd_per_task_reference", "on_exceed"]);
+  exact("latency_target", p.latency_target, ["seconds_per_call_median", "window_calls", "on_exceed"]);
+  exact("floors", p.floors, ["about", "M1_sensitive_paths", "M2_stuck", "minimum_tier", "retry_keeps_minimum"]);
+  exact("M1_sensitive_paths", p.floors.M1_sensitive_paths, ["about", "words", "token_only_after"]);
+  exact("M2_stuck", p.floors.M2_stuck, ["about", "consecutive_failed_test_runs", "test_commands"]);
+  exact("no_switch", p.no_switch, ["min_calls_between_switches", "max_switch_to_stay_cost_ratio", "always_allow_when_cache_cold"]);
+  const tiers = Object.keys(p.models ?? {});
+  for (const t of tiers) {
+    exact(`models.${t}`, p.models[t], ["id", "efforts", "default_effort"]);
+    const m = p.models[t];
+    if (typeof m.id !== "string" || !m.id.includes("/") || !strings(m.efforts) || !m.efforts.includes(m.default_effort))
+      throw new Error(`routing policy: models.${t} is unusable`);
+  }
+  const n = p.floors.M2_stuck.consecutive_failed_test_runs;
+  const ok = p.schema === 2 && typeof p.version === "string" && /^\d+\.\d+\.\d+$/.test(p.version) &&
+    tiers.length >= 2 && strings(p.tier_order) && [...p.tier_order].sort().join() === [...tiers].sort().join() &&
+    [p.default_tier, p.pinned_tier, p.floors.minimum_tier].every((t) => tiers.includes(t)) &&
+    new Set(Object.values(p.models).map((m: any) => m.id)).size === tiers.length &&
+    p.engine.min_confidence >= 0 && p.engine.min_confidence <= 1 &&
+    num(p.cost_ceiling.usd_per_task_reference, 0) && p.cost_ceiling.on_exceed === "cheap_unless_floor" &&
+    num(p.latency_target.seconds_per_call_median, 0) && Number.isInteger(p.latency_target.window_calls) && p.latency_target.window_calls >= 1 &&
+    p.latency_target.on_exceed === "prefer_other_tier_unless_floor" &&
+    typeof p.floors.retry_keeps_minimum === "boolean" && Number.isInteger(n) && n >= 1 &&
+    strings(p.floors.M1_sensitive_paths.words) && strings(p.floors.M1_sensitive_paths.token_only_after) && strings(p.floors.M2_stuck.test_commands) &&
+    Number.isInteger(p.no_switch.min_calls_between_switches) && p.no_switch.min_calls_between_switches >= 0 &&
+    num(p.no_switch.max_switch_to_stay_cost_ratio, 1) && typeof p.no_switch.always_allow_when_cache_cold === "boolean";
+  if (!ok) throw new Error("routing policy: a value is missing or of the wrong kind");
+  for (const pattern of p.floors.M2_stuck.test_commands) new RegExp(pattern);
+  return { policy: p, sha256: createHash("sha256").update(text).digest("hex") };
+}
+
+export function decide(policy: Policy, input: Input): Decision {
+  const rank = (t: string) => policy.tier_order.indexOf(t);
+  const top = policy.tier_order.at(-1)!, bottom = policy.tier_order[0];
+  const fired: string[] = [];
+  const finish = (tier: string, floor: Decision["floor"], est: Decision["estimate"], effortFrom: Advice | null): Decision => {
+    const m = policy.models[tier];
+    const effort = effortFrom?.tier === tier && m.efforts.includes(effortFrom.effort) ? effortFrom.effort : m.default_effort; // step 8
+    return { tier, model_id: m.id, effort, rules_fired: fired, deciding_rule: fired.at(-1) ?? (input.advice ? "ENGINE" : "DEFAULT"),
+      floor, advice: input.advice, overridden: !!input.advice && input.advice.tier !== tier, estimate: est };
+  };
+  const noEstimate = { switch: input.switch_estimate, stay: input.stay_estimate };
+
+  // 1. routing off
+  if (input.pinned) { fired.push("OFF"); return finish(policy.pinned_tier, { tier: null, rules: [] }, noEstimate, null); }
+
+  // 2. the engine's advice, if usable
+  const a = input.advice;
+  let tier = policy.default_tier;
+  if (a) {
+    const m = policy.models[a.tier];
+    if (!m || !m.efforts.includes(a.effort) || !(a.confidence >= 0 && a.confidence <= 1)) fired.push("E_INVALID");
+    else if (a.confidence < policy.engine.min_confidence) fired.push("E_LOWCONF");
+    else tier = a.tier;
+  }
+
+  // 3. step-up and step-down rules (signals computed by #104)
+  if (input.step_up.length && rank(tier) < rank(top)) { tier = top; fired.push(...input.step_up); }
+  else if (input.step_down && !input.step_up.length && tier !== bottom) { tier = bottom; fired.push("SD"); }
+
+  // 4. no-switch: cooldown, then the price gate
+  const ns = policy.no_switch;
+  if (input.prev_tier && tier !== input.prev_tier) {
+    if (input.calls_on_tier !== null && input.calls_on_tier < ns.min_calls_between_switches) { tier = input.prev_tier; fired.push("NS_COOLDOWN"); }
+    else if (input.switch_estimate !== null && input.stay_estimate !== null && input.cache_warm &&
+      input.switch_estimate > ns.max_switch_to_stay_cost_ratio * input.stay_estimate) { tier = input.prev_tier; fired.push("NS_PRICE"); }
+  }
+
+  // 5. cost ceiling
+  if (input.spent_usd !== null && input.spent_usd + (input.next_call_usd ?? 0) > policy.cost_ceiling.usd_per_task_reference && tier !== bottom) {
+    tier = bottom; fired.push("CEIL");
+  }
+
+  // 6. latency target: the other tier (the one below if already on top, else the one above)
+  const lat = input.latency_median_s[tier];
+  if (lat != null && lat > policy.latency_target.seconds_per_call_median) {
+    const i = rank(tier);
+    tier = policy.tier_order[i === policy.tier_order.length - 1 ? i - 1 : i + 1];
+    fired.push("LAT");
+  }
+
+  // 7. floors last: nothing after this can lower the tier
+  const floorRules = [...input.floor_rules];
+  if (policy.floors.retry_keeps_minimum && input.reason === "retry" && input.retry_had_minimum) floorRules.push("RETRY_MIN");
+  const floor = { tier: floorRules.length ? policy.floors.minimum_tier : null, rules: floorRules };
+  if (floor.tier && rank(tier) < rank(floor.tier)) { tier = floor.tier; fired.push(...floorRules); }
+
+  return finish(tier, floor, noEstimate, a);
+}

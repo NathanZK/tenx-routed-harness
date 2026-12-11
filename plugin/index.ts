@@ -1,41 +1,53 @@
 // Pi extension: the virtual model router/auto applies the frozen routing-policy.json to every request.
 //   pi -e plugin/index.ts --model router/auto
-// A call without a minimum goes to $ROUTER_DEFAULT_MODEL (one of the policy's tiers; default: the strong model).
+// The policy file is routing-policy.json, or $ROUTER_POLICY_FILE. Calls with no engine advice go to its default_tier.
 // Records go to $ROUTER_TRACE_DIR (default ~/.pi/router-traces): policy.jsonl, decisions.jsonl, usage.jsonl.
 // shortcut: edit and test history lives in this process, so it assumes one Pi process per task (as in a Harbor
 // trial); persist it in router state if sessions are ever resumed.
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { choose, defaultModel, loadPolicy, requiredRules, type Edit, type TestRun } from "./rules.ts";
+import { decide, loadPolicy, type Advice } from "./policy.ts";
+import { requiredRules, type Edit, type TestRun } from "./rules.ts";
 
 const POLICY_FILE = new URL("../routing-policy.json", import.meta.url);
 
 export default function (pi: any) {
-  const traces = process.env.ROUTER_TRACE_DIR || join(homedir(), ".pi", "router-traces");
-  const run_id = process.env.ROUTER_RUN_ID || new Date().toISOString();
-  const task_id = process.env.ROUTER_TASK_ID || "unspecified";
+  build(pi);
+}
+
+/** The plugin proper. `opts` exists for tests: a fake environment, clock and engine. */
+export function build(pi: any, opts: { env?: Record<string, string | undefined>; now?: () => number; advise?: () => Advice | null } = {}) {
+  const env = opts.env ?? process.env;
+  const now = opts.now ?? Date.now;
+  const advise = opts.advise ?? (() => null);
+  const traces = env.ROUTER_TRACE_DIR || join(homedir(), ".pi", "router-traces");
+  const run_id = env.ROUTER_RUN_ID || new Date().toISOString();
+  const task_id = env.ROUTER_TASK_ID || "unspecified";
   mkdirSync(traces, { recursive: true });
   const write = (file: string, record: object) =>
     appendFileSync(join(traces, file), JSON.stringify({ run_id, task_id, ...record }) + "\n");
 
   let loaded: ReturnType<typeof loadPolicy>;
-  let fallback: string;
   try {
-    loaded = loadPolicy(readFileSync(POLICY_FILE, "utf8"));
-    fallback = defaultModel(process.env.ROUTER_DEFAULT_MODEL, loaded.policy);
+    loaded = loadPolicy(readFileSync(env.ROUTER_POLICY_FILE || POLICY_FILE, "utf8"));
   } catch (error) {
     write("policy.jsonl", { loaded: false, error: String(error) });
     throw error; // no policy, no router: never route without the minimum rules
   }
   const { policy, sha256 } = loaded;
-  write("policy.jsonl", { loaded: true, policy_sha256: sha256, ignored_keys: [], policy,
-    default_model: fallback, default_from: process.env.ROUTER_DEFAULT_MODEL ? "ROUTER_DEFAULT_MODEL" : "built-in" });
+  write("policy.jsonl", { loaded: true, policy_sha256: sha256, policy_version: policy.version, ignored_keys: [], policy });
 
   const edits: Edit[] = [];
   const testRuns: TestRun[] = [];
   let root: string | undefined;
+  let startSha: string | null = null;
   let dirtyAtStart = new Set<string>();
+  let prevTier: string | null = null;
+  let callsOnTier = 0;
+  let lastHadMinimum = false;
+  let routedAt = 0;
+  const latencies: Record<string, number[]> = {}; // seconds per call, by tier
   let seq = 0;
   let pinned = false;
   let last: any;
@@ -68,6 +80,11 @@ export default function (pi: any) {
     } catch {
       root = undefined; // reported in every decision record as git_error
     }
+    try {
+      if (root) startSha = (await git(root, ["rev-parse", "HEAD"])).trim();
+    } catch {
+      startSha = null; // a repository with no commit yet: nothing to diff against
+    }
   });
 
   pi.on("tool_result", (event: any, ctx: any) => {
@@ -90,7 +107,10 @@ export default function (pi: any) {
   });
   pi.on("message_end", (event: any) => {
     const m = event.message;
-    if (m.role === "assistant") flushUsage(m.usage, `${m.provider}/${m.model}`);
+    if (m.role === "assistant") {
+      flushUsage(m.usage, `${m.provider}/${m.model}`);
+      if (prevTier) (latencies[prevTier] ??= []).push((now() - routedAt) / 1000);
+    }
   });
 
   pi.registerVirtualModel({
@@ -104,12 +124,33 @@ export default function (pi: any) {
         try {
           // shortcut: a file already dirty at start is only seen if edit/write touches it.
           for (const path of await dirtyFiles(root)) if (!dirtyAtStart.has(path)) addEdit(path, "git", null);
+          // Files changed since the session began, committed or not: catches an edit committed in the same command.
+          if (startSha) {
+            for (const path of (await git(root, ["diff", "--name-only", startSha])).split("\n"))
+              if (path && !dirtyAtStart.has(path)) addEdit(path, "git", null);
+          }
         } catch (error) {
           git_error = String(error);
         }
       }
-      const rules = requiredRules(edits, testRuns, policy);
-      const chosen = pinned ? policy.minimum_model : choose(rules, policy, fallback);
+      const rules = requiredRules(edits, testRuns, policy.floors);
+      const advice = advise();
+      const median = (t: string) => {
+        const w = (latencies[t] ?? []).slice(-policy.latency_target.window_calls);
+        return w.length < policy.latency_target.window_calls ? null : [...w].sort((x, y) => x - y)[Math.floor(w.length / 2)];
+      };
+      const decision = decide(policy, {
+        pinned, advice, reason: request.reason, floor_rules: rules, retry_had_minimum: lastHadMinimum,
+        prev_tier: prevTier, calls_on_tier: prevTier ? callsOnTier : null,
+        cache_warm: false, switch_estimate: null, stay_estimate: null, spent_usd: null, next_call_usd: null, // #54
+        latency_median_s: Object.fromEntries(policy.tier_order.map((t) => [t, median(t)])),
+        step_up: [], step_down: false, // #104
+      });
+      callsOnTier = decision.tier === prevTier ? callsOnTier + 1 : 1;
+      prevTier = decision.tier;
+      lastHadMinimum = decision.floor.tier !== null;
+      routedAt = now();
+      const chosen = decision.model_id;
       const slash = chosen.indexOf("/");
       const model = ctx.modelRegistry.find(chosen.slice(0, slash), chosen.slice(slash + 1));
       if (!model) throw new Error(`router: ${chosen} is not in the model catalog`);
@@ -121,14 +162,22 @@ export default function (pi: any) {
         policy_sha256: sha256,
         edited_paths: edits,
         test_runs: testRuns,
-        minimum: { model: rules.length ? policy.minimum_model : null, rules },
+        minimum: { model: rules.length ? policy.models[policy.floors.minimum_tier].id : null, rules },
         chosen_model: chosen,
-        default_model: fallback,
+        tier: decision.tier,
+        effort: decision.effort,
+        engine: advice?.engine ?? null,
+        advice,
+        rules_fired: decision.rules_fired,
+        deciding_rule: decision.deciding_rule,
+        floor: decision.floor,
+        overridden: decision.overridden,
         pinned,
+        start_sha: startSha,
         git_error,
       };
       write("decisions.jsonl", last);
-      return { model, thinkingLevel: request.thinkingLevel };
+      return { model, thinkingLevel: decision.effort };
     },
   });
 
@@ -137,12 +186,11 @@ export default function (pi: any) {
     handler: async (args: string, ctx: any) => {
       const arg = args.trim();
       if (arg === "off" || arg === "on") pinned = arg === "off";
-      const state = pinned ? `Routing off: every request goes to ${policy.minimum_model}.`
-        : `Routing on; calls without a minimum go to ${fallback}.`;
+      const state = pinned ? `Routing off: every request goes to ${policy.models[policy.pinned_tier].id}.`
+        : `Routing on; calls without engine advice go to the ${policy.default_tier} tier.`;
       const why = !last ? "No request routed yet."
-        : `Request ${last.seq} (${last.reason}) went to ${last.chosen_model}: ` +
-          (last.pinned ? "routing was off." : last.minimum.rules.length
-            ? `minimum rule ${last.minimum.rules.join(" and ")} applied.` : "no minimum rule applied, so this run's default model.");
+        : `Request ${last.seq} (${last.reason}) went to ${last.chosen_model} at effort ${last.effort}: ` +
+          (last.rules_fired.length ? `rules fired: ${last.rules_fired.join(", ")}.` : `deciding rule ${last.deciding_rule}.`);
       ctx.ui.notify(`${state} ${why}`, "info");
     },
   });

@@ -35,7 +35,7 @@ flowchart LR
 |---|---|---|
 | Plugin | register the virtual model, `/route`, off switch, receipt | Virtual model, `/route` and off switch built in `plugin/`, tried with stand-in models only; receipt not built |
 | Routing engines | advise model, effort, confidence. Engine 1 no LLM; engine 2 swappable | Proposed |
-| Policy | the only place that decides; enforces floors **after** the engine | Proposed |
+| Policy | the only place that decides; enforces floors **after** the engine (`plugin/policy.ts`, `POLICY.md`) | Implemented (#46); step-up/down and the price gate wait on #104 and #54 |
 | Switch pricing | stay against switch before any change | Proposed |
 | Cache tracker | warmth per model from time since last call and compaction | Proposed; provider lifetimes Documented |
 | Context | leave Pi's context alone except sub-task specs | Proposed; Pi drops other models' thinking (Documented) |
@@ -71,9 +71,7 @@ repository): 10 records, including a 503 retry that kept the strong model, M2 ap
 shell-made file and from the `write` tool, and `/route off`; `check_minimums.py` reported nothing below the
 minimum, no claim mismatch and nothing invalid. A policy file with an extra key stopped Pi with exit code 1.
 
-**Calls without a minimum** go to `ROUTER_DEFAULT_MODEL`, which must be one of the policy's `tiers`; unset, it is
-the strong model (`DECISIONS.md` D14). With it unset the router never uses the cheap model, so routed runs must set
-it.
+**Calls without a minimum or engine advice** go to the policy's `default_tier` (schema 2; `ROUTER_DEFAULT_MODEL` is removed, D14 superseded). `ROUTER_POLICY_FILE` points at another policy file; the default is `routing-policy.json`. The rule order is in `POLICY.md` and `plugin/policy.ts` `decide()` (D16).
 
 Run: `pi -e plugin/index.ts --model router/auto`. Tests, in the Pi image:
 `node --experimental-strip-types --test plugin/rules.test.ts`.

@@ -54,6 +54,14 @@ made after the draw do.
 behaviour (D13) and the predictions that rest on them. The file is not yet committed, so this record and the hash
 are the proof of what was frozen. It is an interim freeze, not the Friday tag.
 
+**Re-frozen 12 December 2026 (#46), schema 2, version 2.0.0:** `routing-policy.json` SHA-256
+`5a4d58a2fa2d7b3849f5b5239ac909017c7be72667122a1aeecbed91e15ec4d5`. Reason: pool changed (Cloudflare GLM replaced by
+the D15 pair) and the sections the brief requires were added (models and efforts, default tier, cost ceiling, latency
+target, step-up, step-down, no-switch, version). M1 and M2 are unchanged in meaning and word lists; the 8 December hash
+above is kept as history. The M1 same-command-commit defect is fixed in `plugin/index.ts` (`git diff --name-only <startSha>`);
+still disclosed, not fixed: git-ignored files, non-git directory, resumed sessions, piped or `bash -c` test commands.
+The step-up and step-down sections are empty stubs until #104, which re-freezes again with a new hash.
+
 From this point:
 
 - Tuning uses only tasks from windows before July 2026: the verified pool in
