@@ -127,6 +127,39 @@ def join_trial(trial_dir, config, attempt):
     return out
 
 
+def totals(records):
+    """The receipt's sums, recomputed from the joined trace."""
+    mix, used = {}, [r for r in records if r["usage"]]
+    for r in records:
+        m = mix.setdefault(r["chosen"]["model"], {"calls": 0, "input_uncached": 0, "input_cached": 0, "output": 0})
+        m["calls"] += 1
+        if r["usage"]:
+            u = r["usage"]
+            m["input_uncached"] += u["input_uncached"]; m["input_cached"] += u["input_cached"]; m["output"] += u["output"] + u["reasoning"]
+    total_in = sum(u["usage"]["input_uncached"] + u["usage"]["input_cached"] + u["usage"]["cache_write"] for u in used)
+    return {"calls": len(records), "switches": sum(r["chosen"]["switched"] for r in records), "usage_missing": len(records) - len(used), "model_mix": mix,
+            "cost_paid_usd": sum(r["usage"]["cost_paid_usd"] for r in used), "cost_ref_usd": sum(r["usage"]["cost_ref_usd"] for r in used),
+            "cache_hit_rate": sum(r["usage"]["input_cached"] for r in used) / total_in if total_in else None}
+
+
+def check_receipt(router_dir, records):
+    """The plugin's receipt must equal the trace's sums. With no receipt (Pi died first) build one: receipt_source 'collector'."""
+    want, path = totals(records), router_dir / "receipt.json"
+    if not path.exists():
+        return {"receipt_source": "collector", **want, "pinned_A_estimate_usd": None,
+                "pinned_A_estimate_label": "ESTIMATE not computed by the collector: it needs the plugin's price table and cache model"}
+    got = json.loads(path.read_text())
+    bad = [k for k in ("calls", "switches", "usage_missing", "model_mix") if got.get(k) != want[k]]
+    bad += [k for k in ("cost_paid_usd", "cost_ref_usd") if abs(got.get(k, 0) - want[k]) > 1e-9]
+    if got.get("cache_hit_rate") is None or want["cache_hit_rate"] is None:
+        bad += ["cache_hit_rate"] if got.get("cache_hit_rate") != want["cache_hit_rate"] else []
+    elif abs(got["cache_hit_rate"] - want["cache_hit_rate"]) > 1e-9:
+        bad.append("cache_hit_rate")
+    if bad:
+        raise SystemExit(f"{router_dir}: receipt.json disagrees with the joined trace on {', '.join(bad)}")
+    return None
+
+
 def collect(job_dir, bucket, config, attempt, out_dir):
     job_dir, out_dir = pathlib.Path(job_dir), pathlib.Path(out_dir)
     trials = sorted(p for p in job_dir.iterdir() if p.is_dir() and (p / "result.json").exists())
@@ -154,6 +187,10 @@ def collect(job_dir, bucket, config, attempt, out_dir):
         for src, rel in copies:
             (run_dir / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, run_dir / rel)
+        built = check_receipt(trial / "agent/router", records)
+        if built:
+            (run_dir / "router").mkdir(parents=True, exist_ok=True)
+            (run_dir / "router/receipt.json").write_text(json.dumps(built, indent=1) + "\n")
         trace.parent.mkdir(parents=True, exist_ok=True)
         trace.write_text(text)
         written.append(trace)

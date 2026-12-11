@@ -1,0 +1,4 @@
+#1 started on Nemotron 3 Ultra 550b A55b (medium): engine 'steer' suggested the cheap tier at 1.00 confidence.
+#2 stayed on Nemotron 3 Ultra 550b A55b (medium): engine 'steer' suggested the cheap tier at 1.00 confidence. Staying est. $0.0010; switching est. $0.0086 (cache cold), a switch would never pay back.
+#3 stayed on Nemotron 3 Ultra 550b A55b (medium): engine 'steer' suggested the cheap tier at 1.00 confidence. Staying est. $0.0019; switching est. $0.0362 (cache warm), a switch would never pay back.
+#4 switched to Gemini 4 Hydrogen (medium): engine 'steer' suggested the strong tier at 1.00 confidence. Staying est. $0.0069; switching est. $0.0362 (cache cold), a switch would never pay back.
