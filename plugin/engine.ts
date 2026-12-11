@@ -1,6 +1,6 @@
 // The engine interface, the feature extractor both engines share, and the registry. No Pi imports, no I/O.
 // Engines see Features only (numbers and flags the plugin observed), never message text, and name a tier, not a model id.
-import { testOutcome, type Floors, type TestRun } from "./rules.ts";
+import type { SignalState } from "./signals.ts";
 import type { Advice } from "./policy.ts";
 import { rules } from "./engines/rules.ts";
 import { score } from "./engines/score.ts";
@@ -28,16 +28,14 @@ export function getEngine(name: string | undefined): Engine {
   return e;
 }
 
-/** Features from what the plugin observed. `partial` is true while signals (#104) and estimates (#54) are not wired. */
-export function features(o: { call_index: number; reason: string; test_runs: TestRun[]; floors: Floors; current_tier: string | null;
+/** Features from the signal state and the call counter. `partial` stays true until #54 supplies prefix size and cache warmth. */
+export function features(o: { call_index: number; reason: string; signals: SignalState; current_tier: string | null;
   tiers: string[] }): { features: Features; partial: boolean } {
-  const outcomes = o.test_runs.map((r) => testOutcome(r, o.floors)).filter((x) => x !== null);
-  let streak = 0;
-  for (let i = outcomes.length - 1; i >= 0 && outcomes[i] === "fail"; i--) streak++;
-  const last = outcomes.at(-1);
+  const s = o.signals;
   return { partial: true, features: {
-    call_index: o.call_index, reason: o.reason as Features["reason"], prefix_tokens_est: 0, turns_since_progress: 0,
-    failed_commands_recent: 0, failed_test_streak: streak, max_edits_same_file: 0,
-    last_test_passed: last === undefined || last === "unknown" ? null : last === "pass",
+    call_index: o.call_index, reason: o.reason as Features["reason"], prefix_tokens_est: 0, turns_since_progress: s.turns_since_progress,
+    failed_commands_recent: s.recent_bash.filter(Boolean).length, failed_test_streak: s.test_streak,
+    max_edits_same_file: Math.max(0, ...Object.values(s.edit_counts)),
+    last_test_passed: s.last_test === null ? null : s.last_test === "pass",
     current_tier: o.current_tier, cache_warm: Object.fromEntries(o.tiers.map((t) => [t, false])) } };
 }

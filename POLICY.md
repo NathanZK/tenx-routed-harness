@@ -1,4 +1,4 @@
-# Routing policy (version 2.0.0)
+# Routing policy (version 2.1.0)
 
 The rules live in one file, `routing-policy.json`. A small program (the *engine*) suggests which model to use and how hard it
 should think. **The suggestion is only advice.** The policy checks it against the rules below, and the rules win. Nothing the
@@ -24,7 +24,11 @@ report cost "as if paid".
 | `E_LOWCONF` | The engine is less than 60% sure: use the default tier instead. | A shaky guess should not move us. |
 | `E_FAIL` | The engine crashed or took over 50 ms: use the default tier. | A broken engine must not stop or steer the run. |
 | `E_INVALID` | The engine named a model or level that is not allowed: use the default tier. | The engine cannot pick a model outside the list. |
-| step-up / step-down | Run signals can raise or lower the tier (`step_up`, `step_down`). Not filled in yet. | Trouble in the run is a reason to use the stronger model; calm is a reason to go back. |
+| `SU:S1` | Step up: 3 of the last 5 shell commands failed (test runs, and `grep`-style "no match" exits, do not count). | Repeated trouble is a reason for the stronger model. One failed command is normal. |
+| `SU:S2` | Step up: 2 test runs in a row failed. | Tests keep failing. (The M2 floor is stricter: it also holds the tier.) |
+| `SU:S3` | Step up: the same file was successfully edited 4 times. | Going round in circles. |
+| `SU:S4` | Step up: 6 turns without progress (a test going from fail to pass, or a new file edited, is progress). | Stuck. |
+| `SD` | Step down: on strong, no signal active, no floor, and the last test passed or 3 calls in a row had no signal: go back to cheap. | Do not pay for strong once the trouble has passed. The cooldown below still applies. |
 | `NS_COOLDOWN` | Do not change model within 2 calls of the last change. | Stops flip-flopping. |
 | `NS_PRICE` | Do not switch if the switch would cost more than 3 times staying, while the cache is warm. | A switch throws away the cached prompt. Needs cost estimates; until they exist, only the cooldown applies. |
 | `CEIL` | If the task has cost more than $1.00 (published prices) go to cheap. | A spending limit per task. |
@@ -33,9 +37,9 @@ report cost "as if paid".
 | `M2` | Floor: if the last two test runs both failed, use strong. | The cheap model is stuck. |
 | `RETRY_MIN` | Floor: a retry of a call that had a floor keeps that floor. | A failed call must not be retried on a weaker model. |
 
-Floors are applied **last**, so nothing above can undo them. Last step: the thinking level is the engine's if allowed for
+A step-up that is only advice-sized (cooldown, price) can be delayed; a floor never is. Floors are applied **last**, so nothing above can undo them. Last step: the thinking level is the engine's if allowed for
 the chosen model, otherwise the model's default.
 
 ## Numbers and their reasons
-The numbers (cost ceiling 1.00, latency 30 s over 5 calls, engine confidence 0.6, 2 calls between switches, ratio 3.0) are
+The numbers (signal thresholds 3 of 5, 2, 4, 6; step-down 3 calm calls; cost ceiling 1.00, latency 30 s over 5 calls, engine confidence 0.6, 2 calls between switches, ratio 3.0) are
 starting values. They may be tuned only on the tuning set, not on held-out tasks. A change means a new version.

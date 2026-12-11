@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "about": "The routing policy. Plain-language explanation: POLICY.md. The engine only advises; this file decides, and the floors are applied last.",
   "models": {
     "strong": {
@@ -94,10 +94,27 @@
     "retry_keeps_minimum": true
   },
   "step_up": {
-    "about": "Run signals that raise the tier. Not filled yet (issue #104)."
+    "about": "Run signals that raise the tier to the top one. S1: failed commands among the last window bash results (tests and grep/rg 'no match' excluded). S2: consecutive failed test runs. S3: successful edits to one file. S4: turns since a test went fail to pass or a new file was edited.",
+    "S1_failed_commands": {
+      "window": 5,
+      "threshold": 3
+    },
+    "S2_failing_tests": {
+      "threshold": 2
+    },
+    "S3_repeated_edits": {
+      "threshold": 4
+    },
+    "S4_no_progress": {
+      "threshold": 6
+    }
   },
   "step_down": {
-    "about": "When the tier may drop again. Not filled yet (issue #104)."
+    "about": "D1: on the top tier, no step-up signal active, no floor, and either the last test run passed or this many calls in a row had no signal: go back to the bottom tier.",
+    "D1_calm": {
+      "calls_without_signal": 3,
+      "or_last_test_passed": true
+    }
   },
   "no_switch": {
     "min_calls_between_switches": 2,

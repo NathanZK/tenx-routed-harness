@@ -62,6 +62,11 @@ above is kept as history. The M1 same-command-commit defect is fixed in `plugin/
 still disclosed, not fixed: git-ignored files, non-git directory, resumed sessions, piped or `bash -c` test commands.
 The step-up and step-down sections are empty stubs until #104, which re-freezes again with a new hash.
 
+**Re-frozen again 12 December 2026 (#104), schema 2, version 2.1.0:** SHA-256
+`8bf8760fe80e998937f715a8e39ddbe81365ef945997a0c00a74e2ebf80de664`. Reason: step-up (S1 to S4 thresholds) and step-down (D1) sections filled in, as the brief
+requires (R6); M1, M2 and every other value are unchanged from 2.0.0. Disclosed gap: a test command piped to `tail` hides
+S2 and M2 (unknown result); S1, S3 and S4 still apply.
+
 From this point:
 
 - Tuning uses only tasks from windows before July 2026: the verified pool in

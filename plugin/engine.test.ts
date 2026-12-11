@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { ENGINES, features, getEngine, type Engine, type Features } from "./engine.ts";
 import { probability } from "./engines/score.ts";
 import { loadPolicy } from "./policy.ts";
+import { initial } from "./signals.ts";
 import { readFileSync } from "node:fs";
 
 const f = (o: Partial<Features> = {}): Features => ({ call_index: 3, reason: "continuation", prefix_tokens_est: 0, turns_since_progress: 0,
@@ -72,13 +73,9 @@ test("registry: default is rules; an unknown name throws", () => {
   assert.throws(() => getEngine("jev"), /ROUTER_ENGINE/);
 });
 
-test("features come from observed test runs only", () => {
-  const run = (exit_code: number | null) => ({ tool_call_id: "t", command: "pytest", exit_code });
-  const floors = loadPolicy(readFileSync(new URL("../routing-policy.json", import.meta.url), "utf8")).policy.floors;
-  const o = { call_index: 2, reason: "continuation", floors, current_tier: "cheap", tiers: ["cheap", "strong"] };
-  const a = features({ ...o, test_runs: [run(1), run(1)] });
-  assert.deepEqual([a.features.failed_test_streak, a.features.last_test_passed, a.partial], [2, false, true]);
-  const b = features({ ...o, test_runs: [run(1), run(0)] });
-  assert.deepEqual([b.features.failed_test_streak, b.features.last_test_passed], [0, true]);
-  assert.equal(features({ ...o, test_runs: [run(null)] }).features.last_test_passed, null);
+test("features come from the signal state only", () => {
+  const sig = { ...initial(), test_streak: 2, last_test: "fail" as const, recent_bash: [true, false, true], edit_counts: { "a.py": 4, "b.py": 1 }, turns_since_progress: 3 };
+  const { features: x, partial } = features({ call_index: 2, reason: "continuation", signals: sig, current_tier: "cheap", tiers: ["cheap", "strong"] });
+  assert.deepEqual([x.failed_test_streak, x.last_test_passed, x.failed_commands_recent, x.max_edits_same_file, x.turns_since_progress, partial], [2, false, 2, 4, 3, true]);
+  assert.equal(features({ call_index: 1, reason: "user", signals: initial(), current_tier: null, tiers: [] }).features.last_test_passed, null);
 });
