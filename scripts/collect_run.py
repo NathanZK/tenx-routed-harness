@@ -169,6 +169,18 @@ def collect(job_dir, bucket, config, attempt, out_dir):
         raise SystemExit(f"{job_dir}: no trial directories (a trial holds result.json)")
     written = []
     for trial in trials:
+        if not (trial / "agent/router").exists():  # plain Pi or terminus (A, B, F): no plugin, so no trace; keep Harbor's own files
+            result = json.loads((trial / "result.json").read_text())
+            run_dir = out_dir / "runs" / bucket / config / result["task_name"].split("/")[-1] / str(attempt)
+            run_dir.mkdir(parents=True, exist_ok=True)
+            for rel in ("result.json", "agent/pi.txt", "verifier/reward.txt"):
+                if (trial / rel).exists():
+                    if KEY.search((trial / rel).read_text(errors="replace")):
+                        raise SystemExit(f"{trial / rel}: matches AIza|sk-or- (an API key); nothing written for this trial")
+                    (run_dir / rel).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(trial / rel, run_dir / rel)
+            written.append(run_dir)
+            continue
         records = join_trial(trial, config, attempt)
         if not records:
             raise SystemExit(f"{trial.name}: no decision records (empty agent/router/decisions.jsonl)")

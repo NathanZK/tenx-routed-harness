@@ -49,8 +49,25 @@ uv sync --locked
 docker build -t routed-harness/pi:1.8.0 pi
 ```
 
-Run Harbor only through `bin/harbor`. More: [ENVIRONMENT.md](ENVIRONMENT.md). The final submission also needs
-a plugin install command and one command per configuration A to F; they do not exist yet.
+Run Harbor only through `bin/harbor`. More: [ENVIRONMENT.md](ENVIRONMENT.md).
+
+## Run a configuration
+
+```bash
+scripts/run-config.sh <A|B|D|E|F|BEST> tasks/tuning.txt [n_attempts] [--bucket tuning|heldout|smoke] [--dry-run]
+```
+
+`--dry-run` prints the Harbor commands. Each real job is collected into `runs/<bucket>/<config>/<task>/<n>/` (and `traces/` for D/E/BEST).
+`BEST` is the configuration named by `BEST_CONFIG=` in [DECISIONS.md](DECISIONS.md) (D23). Held-out (owner only, after merge, 15 jobs, resumable):
+
+```bash
+scripts/run-heldout.sh --dry-run
+scripts/run-heldout.sh
+python3 scripts/analyze.py --heldout --write-results RESULTS.md
+```
+
+Protocol and quota: [PROTOCOL.md](PROTOCOL.md). Tuning list and its rule: [TUNING.md](TUNING.md); tuning tables:
+`python3 scripts/analyze.py --tuning` (writes `TUNING_RESULTS.md`). Tests: `python3 -m pytest scripts -q`.
 
 ## Traces
 

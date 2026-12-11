@@ -1,0 +1,33 @@
+# Run protocol
+
+**Infrastructure failure** (not a task failure): Harbor wrote no reward; an exception before the agent's first model call;
+a 429 or 503 that Pi's three retries did not clear (`"errorMessage"` in `agent/pi.txt`, or an exception in `result.json`);
+a Docker, image-pull or build failure (WSL2/DNS note in ENVIRONMENT.md). **Task failure**: the agent ran and the reward is 0.
+`analyze.py` shows an infra failure with its recorded reason and counts it as neither pass nor fail.
+
+**Reruns.** An infra-failed combination is rerun at most **2 times**, on the next quota day for a 429. Every rerun is listed
+in the run log below (config, task, date, reason). A task failure is never rerun. After two reruns the failure stays in the table.
+
+**429/503.** Do not loop on a rate-limit. Stop that provider for the day, record it, resume the next day. `scripts/run-config.sh`
+and `scripts/run-heldout.sh` skip a combination that already has `runs/<bucket>/<config>/<task>/<attempt>/result.json`, so
+re-invoking resumes. To rerun an infra failure, move its `runs/` and `traces/` directories to `runs-infra/` first.
+
+**Quota budget.** Free tiers only (D12). OpenRouter `:free`: 50 requests/day per account. Gemini free tier: see
+`PROVIDER_RESEARCH.md`. Calls per task are **unmeasured** (a Pi task is guessed at 20-60 calls); the owner measures with two
+pilots first.
+
+| Config | Model | Calls per task | Tasks per quota day (50-call day) |
+|---|---|---|---|
+| A | Hydrogen (Google free) | unmeasured (pilot) | unmeasured |
+| B | Nemotron `:free` | unmeasured (pilot) | at 20-60 calls: under 3 |
+| D, E, BEST | both | unmeasured (pilot) | bounded by B's share |
+
+**Run order.** 1) pilot: one tuning task with A and one with B (`--bucket smoke`), read calls per task from the traces;
+2) size the budget above; 3) tuning runs A, B, D, E (F on 10 tasks); 4) name BEST by the D23 rule and commit; 5) held-out:
+`scripts/run-heldout.sh` (it prints the commit it runs at and refuses if `plugin/`, `routing-policy.json`, `pi/`, `DECISIONS.md`
+or `tasks/heldout.txt` have uncommitted changes).
+
+## Run log (reruns)
+
+| Date | Config | Task | Rerun # | Reason |
+|---|---|---|---|---|
