@@ -63,3 +63,12 @@ def test_freeze_guard_refuses_dirty_tree(tmp_path):
     (tmp_path / "plugin/x.ts").write_text("2\n")
     r = run("scripts/run-heldout.sh", cwd=tmp_path)
     assert r.returncode == 1 and "plugin/x.ts" in r.stderr and "harbor" not in r.stdout
+
+
+def test_injection_dry_run_uses_first_five_tuning_tasks():
+    r = run("scripts/run-injection.sh", "--dry-run")
+    assert r.returncode == 0, r.stderr
+    first5 = select_tuning.ids(ROOT / "tasks/tuning.txt")[:5]
+    assert r.stdout.count("make_injected.py") == 5 and r.stdout.count("harbor run -p") == 5
+    assert all(t in r.stdout for t in first5)
+    assert not any(t in r.stdout for t in select_tuning.ids(ROOT / "tasks/heldout.txt"))
