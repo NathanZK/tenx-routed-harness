@@ -129,3 +129,48 @@ test("merged review fixes in v2: effort_clamped recorded and validated, direct u
   const { policy } = loadPolicy(readFileSync(new URL("../routing-policy.json", import.meta.url), "utf8"));
   assert.equal(replay(policy, joined).changed, 0);
 });
+
+// --- review fixes (w1/10b) ---
+const policyText = readFileSync(new URL("../routing-policy.json", import.meta.url), "utf8");
+
+test("replay recomputes floors from the recorded evidence: removing 'auth' from M1 changes a replayed decision", async () => {
+  const s = setup({ engine: fake, now: clock() });
+  await s.handlers.session_start({}, s.ctx);
+  s.handlers.tool_result({ toolName: "edit", isError: false, input: { path: "src/auth/login.py" }, toolCallId: "t" }, s.ctx);
+  await s.route(); end(s);
+  const records = join_(s);
+  assert.equal(records[0].chosen.tier, "strong"); // M1
+  assert.equal(replay(loadPolicy(policyText).policy, records).changed, 0);
+  const noAuth = loadPolicy(policyText.replace('        "auth",\n', "")).policy; // first occurrence: the M1 word list
+  const out = replay(noAuth, records);
+  assert.deepEqual([out.changed, out.rows[0].counterfactual], [1, "cheap"]);
+});
+
+test("replay recomputes step-up from the recorded signal state: a higher S1 threshold changes a replayed decision", async () => {
+  const s = setup({ engine: fake, now: clock() });
+  for (let i = 0; i < 3; i++) { await s.route(); end(s); }
+  for (let i = 0; i < 3; i++) s.handlers.tool_result({ toolName: "bash", input: { command: "ls x" + i }, details: { exit_code: 1 }, toolCallId: "b" + i }, s.ctx);
+  await s.route(); end(s);
+  const records = join_(s);
+  assert.deepEqual([records.at(-1).chosen.tier, records.at(-1).policy.rules_fired], ["strong", ["SU:S1"]]);
+  assert.equal(records.at(-1).signals.state.recent_bash.filter(Boolean).length, 3);
+  assert.equal(replay(loadPolicy(policyText).policy, records).changed, 0);
+  const p = JSON.parse(policyText);
+  p.step_up.S1_failed_commands.threshold = 4;
+  assert.equal(replay(loadPolicy(JSON.stringify(p)).policy, records).changed, 1);
+  // an older record without the raw state still replays from its recorded inputs
+  const old = records.map((r) => ({ ...r, signals: { ...r.signals, state: undefined } }));
+  assert.equal(replay(loadPolicy(JSON.stringify(p)).policy, old).changed, 0);
+});
+
+test("validators: usage null needs a usage_missing_reason, outcome null needs infra_failure", async () => {
+  const s = setup({ engine: fake, now: clock() });
+  await s.route(); end(s);
+  const ok = join_(s)[0];
+  assert.deepEqual(validate(ok), []);
+  assert.ok(validate({ ...ok, usage: null, usage_missing_reason: null }).some((e) => /usage_missing_reason/.test(e)));
+  assert.ok(validate({ ...ok, usage: null }).some((e) => /usage_missing_reason/.test(e)));
+  assert.deepEqual(validate({ ...ok, usage: null, usage_missing_reason: "request failed" }), []);
+  assert.ok(validate({ ...ok, outcome: null }).some((e) => /infra_failure/.test(e)));
+  assert.deepEqual(validate({ ...ok, outcome: null, infra_failure: true }), []);
+});

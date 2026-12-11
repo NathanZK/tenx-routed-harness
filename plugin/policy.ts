@@ -19,7 +19,7 @@ export type Policy = {
   no_switch: { min_calls_between_switches: number; max_switch_to_stay_cost_ratio: number; always_allow_when_cache_cold: boolean };
 };
 /** Every id that can appear in rules_fired. POLICY.md must explain each (a test checks). */
-export const RULE_IDS = ["OFF", "E_FAIL", "E_INVALID", "E_LOWCONF", "SU:S1", "SU:S2", "SU:S3", "SU:S4", "SD", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "RETRY_MIN"];
+export const RULE_IDS = ["OFF", "E_FAIL", "E_INVALID", "E_LOWCONF", "SU:S1", "SU:S2", "SU:S3", "SU:S4", "SD", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "INHERITED", "RETRY_MIN"];
 
 export type Advice = { tier: string; effort: string; confidence: number; engine: string; reason: string };
 export type Decision = {
@@ -41,6 +41,7 @@ export type Input = {
   cache_warm: boolean;
   switch_estimate: number | null;       // #54 fills these; null until then
   stay_estimate: number | null;
+  switch_steady_estimate?: number | null; // the target's cost once its own cache is warm; switch minus this is the cache loss
   spent_usd: number | null;             // reference cost so far in the task; null until #54
   next_call_usd: number | null;
   latency_median_s: Record<string, number | null>;
@@ -200,8 +201,11 @@ export function decide(policy: Policy, input: Input): Decision {
   const ns = policy.no_switch;
   if (input.prev_tier && tier !== input.prev_tier) {
     if (input.calls_on_tier !== null && input.calls_on_tier < ns.min_calls_between_switches) { tier = input.prev_tier; fired.push("NS_COOLDOWN"); }
-    else if (input.switch_estimate !== null && input.stay_estimate !== null && input.cache_warm &&
-      input.switch_estimate > ns.max_switch_to_stay_cost_ratio * input.stay_estimate) { tier = input.prev_tier; fired.push("NS_PRICE"); }
+    // The price gate is about losing a warm cache, so it looks at the cache loss only (switch now minus the target's warm steady cost),
+    // and never blocks a move to a higher tier: a step-up or a raise is wanted whatever the dearer model costs.
+    else if (rank(tier) <= rank(input.prev_tier) && input.cache_warm && input.switch_estimate != null && input.stay_estimate != null &&
+      input.switch_steady_estimate != null &&
+      input.switch_estimate - input.switch_steady_estimate > (ns.max_switch_to_stay_cost_ratio - 1) * input.stay_estimate) { tier = input.prev_tier; fired.push("NS_PRICE"); }
   }
 
   // 5. cost ceiling
