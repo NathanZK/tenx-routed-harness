@@ -29,14 +29,14 @@ export function getEngine(name: string | undefined): Engine {
   return e;
 }
 
-/** Features from the signal state and the call counter. `partial` stays true until #54 supplies prefix size and cache warmth. */
+/** Features from the signal state and the call counter. `partial` is true unless the caller supplies cache warmth (#54). */
 export function features(o: { call_index: number; reason: string; signals: SignalState; current_tier: string | null;
-  tiers: string[] }): { features: Features; partial: boolean } {
+  tiers: string[]; prefix_tokens_est?: number; cache_warm?: Record<string, boolean> }): { features: Features; partial: boolean } {
   const s = o.signals;
-  return { partial: true, features: {
-    call_index: o.call_index, reason: o.reason as Features["reason"], prefix_tokens_est: 0, turns_since_progress: s.turns_since_progress,
+  return { partial: o.cache_warm === undefined, features: {
+    call_index: o.call_index, reason: o.reason as Features["reason"], prefix_tokens_est: o.prefix_tokens_est ?? 0, turns_since_progress: s.turns_since_progress,
     failed_commands_recent: s.recent_bash.filter(Boolean).length, failed_test_streak: s.test_streak,
     max_edits_same_file: maxSameFile(s),
     last_test_passed: s.last_test === null ? null : s.last_test === "pass",
-    current_tier: o.current_tier, tiers: o.tiers, cache_warm: Object.fromEntries(o.tiers.map((t) => [t, false])) } };
+    current_tier: o.current_tier, tiers: o.tiers, cache_warm: o.cache_warm ?? Object.fromEntries(o.tiers.map((t) => [t, false])) } };
 }

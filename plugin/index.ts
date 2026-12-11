@@ -10,7 +10,10 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import { fresh, isWarm, type ModelCache } from "./cache.ts";
 import { features, getEngine, type Engine } from "./engine.ts";
+import { estimate } from "./estimate.ts";
+import { POOL } from "./prices.ts";
 import { decide, loadPolicy, noteCallOn } from "./policy.ts";
 import { requiredRules, type Edit, type TestRun } from "./rules.ts";
 import { activeSignals, initial, reduce, type SignalEvent } from "./signals.ts";
@@ -61,7 +64,17 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
   let nonce: string | null = null; // id of the state this instance last returned or restored
   let last: any;
   let rawUsage: unknown;
+  // Cache and price state (#54), by tier. Tiers missing from the pinned price table get no estimate.
+  let caches: Record<string, ModelCache> = Object.fromEntries(policy.tier_order.map((t) => [t, fresh()]));
+  const pool = POOL as Record<string, (typeof POOL)[keyof typeof POOL]>;
+  let outs: Record<string, number[]> = {};
+  let lastPrompt: number | null = null; // tokens of the last request (input + cacheRead + cacheWrite) and its output
+  let lastOutput = 0;
+  let newToolChars = 0;
+  let spentRef = 0;
 
+  const poolParams = (t: string) => ({ ttl_s: pool[t]?.cache_ttl_s ?? 0, min_cacheable: pool[t]?.min_cacheable ?? Infinity,
+    effort_change_resets_cache: pool[t]?.effort_change_resets_cache ?? false });
   const addEdit = (path: string, source: string, tool_call_id: string | null) => {
     if (!edits.some((e) => e.path === path)) edits.push({ path, source, tool_call_id });
   };
@@ -84,9 +97,10 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
 
   /** What survives a rebuilt extension. JSON only. */
   const snapshot = () => ({ v: 1, nonce: `${run_id}#${seq}#${now()}`, edits, testRuns, startSha, dirtyAtStart: [...dirtyAtStart],
-    prevTier, callsOnTier, lastHadMinimum, latencies, idle, signals, seq, pinned });
+    prevTier, callsOnTier, lastHadMinimum, latencies, idle, signals, seq, pinned, caches, outs, lastPrompt, lastOutput, newToolChars, spentRef });
   const restore = (st: any) => {
-    ({ edits, testRuns, startSha, prevTier, callsOnTier, lastHadMinimum, latencies, idle, signals, seq, pinned, nonce } = st);
+    ({ edits, testRuns, startSha, prevTier, callsOnTier, lastHadMinimum, latencies, idle, signals, seq, pinned, nonce,
+      caches, outs, lastPrompt, lastOutput, newToolChars, spentRef } = st);
     dirtyAtStart = new Set(st.dirtyAtStart);
   };
 
@@ -94,6 +108,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     // a new session (startup, /new, /resume, /fork, /reload) starts empty; route() restores request.state if there is one
     edits = []; testRuns = []; prevTier = null; callsOnTier = 0; lastHadMinimum = false; latencies = {}; idle = {}; signals = initial(); seq = 0; pinned = false;
     nonce = null; dirtyAtStart = new Set(); startSha = null; routedAt = 0;
+    caches = Object.fromEntries(policy.tier_order.map((t) => [t, fresh()])); outs = {}; lastPrompt = null; lastOutput = 0; newToolChars = 0; spentRef = 0;
     try {
       root = (await git(ctx.cwd, ["rev-parse", "--show-toplevel"])).trim();
       dirtyAtStart = new Set(await dirtyFiles(root));
@@ -108,6 +123,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
   });
 
   pi.on("tool_result", (event: any, ctx: any) => {
+    newToolChars += JSON.stringify(event.content ?? "").length;
     if ((event.toolName === "edit" || event.toolName === "write") && !event.isError) {
       const path = relative(root ?? ctx.cwd, resolve(ctx.cwd, String(event.input.path)));
       addEdit(path, event.toolName, event.toolCallId);
@@ -121,6 +137,8 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     }
   });
   pi.on("turn_end", () => signal({ type: "turn_end" }));
+  // A compaction rewrites the prefix: every cache is cold. A failed compaction (session_compact_failed) changes nothing.
+  pi.on("session_compact", () => { for (const c of Object.values(caches)) c.reset_reason = "compaction"; });
 
   const flushUsage = (pi_usage: unknown, model: string | null) => {
     if (rawUsage === undefined && pi_usage === null) return;
@@ -134,6 +152,14 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     const m = event.message;
     if (m.role === "assistant") {
       flushUsage(m.usage, `${m.provider}/${m.model}`);
+      const u = m.usage, c = prevTier ? caches[prevTier] : undefined, ref = prevTier ? pool[prevTier]?.reference : undefined;
+      if (u && c) {
+        const [i, r, w, o] = [u.input, u.cacheRead, u.cacheWrite, u.output].map((v) => (typeof v === "number" ? v : 0));
+        lastPrompt = i + r + w; lastOutput = o; newToolChars = 0;
+        Object.assign(c, { last_call_at: now(), cached_prefix_tokens: lastPrompt, effort: last?.effort ?? null, reset_reason: null });
+        (outs[prevTier!] ??= []).push(o);
+        if (ref) spentRef += (i * ref.input + r * ref.cacheRead + w * (ref.cacheWrite || ref.input) + o * ref.output) / 1e6;
+      }
       if (prevTier) (latencies[prevTier] ??= []).push((now() - routedAt) / 1000);
     }
   });
@@ -162,7 +188,22 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         }
       }
       const rules = requiredRules(edits, testRuns, policy.floors);
-      const { features: f, partial } = features({ call_index: seq + 1, reason: request.reason, signals, current_tier: prevTier, tiers: policy.tier_order });
+      // Estimate (#54): stay on prevTier or switch to the other tier (exact for two tiers). Effort assumed unchanged here;
+      // an effort change is detected after decide() and flagged as cache_reset.
+      const at = now();
+      const prefix = lastPrompt === null ? null : lastPrompt + lastOutput + Math.ceil(newToolChars / 4);
+      const warmNow = (t: string) => prefix !== null && isWarm(caches[t], poolParams(t), at, prefix);
+      const cache_warm = Object.fromEntries(policy.tier_order.map((t) => [t, warmNow(t)]));
+      const target = prevTier ? policy.tier_order.find((t) => t !== prevTier) : undefined;
+      let est: ReturnType<typeof estimate> | null = null, est_null_reason: string | null = prefix === null ? "no_history" : !prevTier || !target || !pool[prevTier] || !pool[target] ? "tier_not_priced" : null;
+      if (!est_null_reason && prefix !== null && prevTier && target) {
+        const side = (t: string) => ({ price: pool[t].reference, cache: caches[t], params: poolParams(t), effort: caches[t].effort,
+          out_est: outs[t]?.length ? outs[t].slice(-3).reduce((a, b) => a + b, 0) / Math.min(3, outs[t].length) : 600 });
+        est = estimate(prefix, at, side(prevTier), side(target));
+      }
+      let cache_reset: string | null = (prevTier && caches[prevTier]?.reset_reason) || null; // the model we would stay on
+      const { features: f, partial } = features({ call_index: seq + 1, reason: request.reason, signals, current_tier: prevTier, tiers: policy.tier_order,
+        prefix_tokens_est: prefix ?? 0, cache_warm });
       const step_up = activeSignals(signals, policy.step_up);
       let advice = null, engine_error: string | null = null;
       const t0 = performance.now();
@@ -181,7 +222,8 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
       const decision = decide(policy, {
         pinned, advice, engine_failed: engine_error !== null, reason: request.reason, floor_rules: rules, retry_had_minimum: lastHadMinimum,
         prev_tier: prevTier, calls_on_tier: prevTier ? callsOnTier : null,
-        cache_warm: false, switch_estimate: null, stay_estimate: null, spent_usd: null, next_call_usd: null, // #54
+        cache_warm: prevTier ? cache_warm[prevTier] : false, switch_estimate: est?.switch ?? null, stay_estimate: est?.stay ?? null,
+        spent_usd: spentRef, next_call_usd: est ? Math.max(est.stay, est.switch) : null, // conservative: the dearer of the two options
         latency_median_s: Object.fromEntries(policy.tier_order.map((t) => [t, median(t)])),
         step_up, last_test_passed: signals.last_test === null ? null : signals.last_test === "pass", quiet_calls: signals.quiet_calls,
       });
@@ -192,6 +234,10 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         const error = `router: ${chosen} is not in the model catalog`;
         write("decisions.jsonl", { seq: seq + 1, reason: request.reason, policy_sha256: sha256, chosen_model: chosen, tier: decision.tier, error });
         throw new Error(error);
+      }
+      const cc = caches[decision.tier];
+      if (cc && pool[decision.tier]?.effort_change_resets_cache && cc.last_call_at !== null && cc.effort !== decision.effort) {
+        cc.reset_reason = "effort_change"; cache_reset = "effort_change"; // this call will be uncached
       }
       if (!direct) {
         signal({ type: "decision", active: step_up.length > 0 }); // quiet_calls: not for Pi-internal direct requests
@@ -220,6 +266,8 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         engine_error,
         features: f,
         features_partial: partial,
+        estimate: { prefix_tokens: prefix, cache_warm, stay_usd_ref: est?.stay ?? null, switch_usd_ref: est?.switch ?? null,
+          payback_calls: est?.payback_calls ?? null, cache_reset, spent_usd_ref: spentRef, cost_paid_usd: 0, null_reason: est_null_reason },
         signals: { ...signals, active: step_up },
         advice,
         rules_fired: decision.rules_fired,

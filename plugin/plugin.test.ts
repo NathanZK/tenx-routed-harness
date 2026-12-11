@@ -10,7 +10,7 @@ import type { Engine } from "./engine.ts";
 
 type Git = (args: string[]) => { code: number; stdout: string; stderr: string };
 const none: Engine = { name: "none", version: "0", advise: () => null as any };
-function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>; find?: (p: string, i: string) => any; traces?: string } = {}) {
+function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>; now?: () => number; find?: (p: string, i: string) => any; traces?: string } = {}) {
   const traces = opts.traces ?? mkdtempSync(join(tmpdir(), "router-"));
   const handlers: Record<string, Function> = {};
   const commands: Record<string, any> = {};
@@ -23,7 +23,7 @@ function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>;
     registerVirtualModel: (m: any) => (model = m),
     exec: async (_cmd: string, args: string[]) => { calls.push(args); return git(args); },
   };
-  build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, engine: "engine" in opts ? opts.engine : none });
+  build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, engine: "engine" in opts ? opts.engine : none, now: opts.now });
   const ctx = { cwd: "/repo", modelRegistry: { find: opts.find ?? ((provider: string, id: string) => ({ provider, id })) }, ui: { notify: (m: string) => notices.push(m) } };
   const notices: string[] = [];
   const route = (reason = "continuation", extra: object = {}) => model.route({ reason, thinkingLevel: "high", ...extra }, ctx);
@@ -117,7 +117,7 @@ test("swapping ROUTER_ENGINE changes the engine in records and leaves the policy
   assert.equal(out.rules.policy.policy_sha256, out.score.policy.policy_sha256);
   assert.equal(out.rules.decision.policy_sha256, out.score.decision.policy_sha256);
   assert.equal(typeof out.rules.decision.engine_ms, "number");
-  assert.equal(out.rules.decision.features_partial, true);
+  assert.equal(out.rules.decision.features_partial, false);
 });
 
 test("an unknown ROUTER_ENGINE stops the load", () => {
@@ -182,6 +182,86 @@ test("SD in the record: back to cheap once the trouble is over", async () => {
   const rec = s.records("decisions.jsonl").at(-1);
   assert.ok(rec.rules_fired.includes("SD") || rec.chosen_model.includes("nemotron"), JSON.stringify(rec.rules_fired));
   assert.equal(rec.chosen_model, "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free");
+});
+
+// --- #54: pricing live in the plugin. Usage numbers are simulated. ---
+const usage = (o: Partial<Record<"input" | "output" | "cacheRead" | "cacheWrite", number>> = {}) => ({ input: 0, output: 500, cacheRead: 0, cacheWrite: 0, ...o });
+const settle = (s: ReturnType<typeof setup>, u = usage()) => s.handlers.message_end({ message: { role: "assistant", provider: "x", model: "y", usage: u } }, s.ctx);
+const cheapWarm = usage({ input: 1000, cacheRead: 19000 }); // 20,000-token prompt on the cheap model
+const clock = () => { let t = 1_000_000; const f: any = () => t; f.add = (ms: number) => (t += ms); return f; };
+
+test("call 1 has no estimate and says why; later calls carry one", async () => {
+  const s = setup({ engine: fake });
+  await s.route();
+  let e = s.records("decisions.jsonl")[0].estimate;
+  assert.deepEqual([e.stay_usd_ref, e.switch_usd_ref, e.null_reason], [null, null, "no_history"]);
+  settle(s, cheapWarm);
+  await s.route();
+  e = s.records("decisions.jsonl")[1].estimate;
+  assert.equal(typeof e.stay_usd_ref, "number");
+  assert.equal(typeof e.switch_usd_ref, "number");
+  assert.equal(e.prefix_tokens, 20500);
+  assert.equal(s.records("decisions.jsonl")[1].features.prefix_tokens_est, 20500);
+});
+
+const steer = () => { const w = { tier: "cheap", effort: "medium" }; const e: Engine = { name: "steer", version: "0", advise: () => ({ ...cheapAdvice(), ...w }) }; return { w, e }; };
+const last = (s: ReturnType<typeof setup>) => s.records("decisions.jsonl").at(-1);
+
+test("warm cache blocks a dear switch (NS_PRICE); an idle gap past the ttl makes it cold and allows it", async () => {
+  const now = clock(), { w, e } = steer();
+  const s = setup({ engine: e, now });
+  for (let i = 0; i < 3; i++) { await s.route(); settle(s, cheapWarm); } // three calls on cheap: past the cooldown
+  assert.equal(last(s).estimate.cache_warm.cheap, true);
+  w.tier = "strong";
+  await s.route();
+  assert.ok(last(s).rules_fired.includes("NS_PRICE"));
+  assert.equal(last(s).chosen_model, "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free");
+  settle(s, cheapWarm);
+  now.add(301_000); // idle longer than the 300 s ttl
+  await s.route();
+  assert.equal(last(s).estimate.cache_warm.cheap, false);
+  assert.equal(last(s).chosen_model, "google/gemini-4-hydrogen");
+});
+
+test("session_compact makes every cache cold and the next record says so", async () => {
+  const { e } = steer();
+  const s = setup({ engine: e, now: clock() });
+  await s.route(); settle(s, cheapWarm);
+  await s.route();
+  assert.equal(last(s).estimate.cache_warm.cheap, true);
+  s.handlers.session_compact({}, s.ctx);
+  await s.route();
+  assert.deepEqual(last(s).estimate.cache_warm, { cheap: false, strong: false });
+  assert.equal(last(s).estimate.cache_reset, "compaction");
+  settle(s, cheapWarm);
+  await s.route();
+  assert.equal(last(s).estimate.cache_reset, null); // the next call re-warmed it
+});
+
+test("an effort change on Hydrogen is flagged as a cache reset; on Nemotron it is not", async () => {
+  const { w, e } = steer();
+  w.tier = "strong";
+  const s = setup({ engine: e, now: clock() });
+  await s.route(); settle(s, usage({ input: 10000 }));
+  w.effort = "high";
+  await s.route();
+  assert.equal(last(s).estimate.cache_reset, "effort_change");
+  const c = steer();
+  const t = setup({ engine: c.e, now: clock() });
+  await t.route(); settle(t, usage({ input: 10000 }));
+  c.w.effort = "high";
+  await t.route();
+  assert.equal(last(t).estimate.cache_reset, null);
+});
+
+test("the cost ceiling is live: reference spend over $1 sends the next call to cheap", async () => {
+  const { w, e } = steer();
+  w.tier = "strong";
+  const s = setup({ engine: e, now: clock() });
+  await s.route(); settle(s, usage({ input: 1_000_000, output: 0 })); // $1.50 at Hydrogen's reference price
+  await s.route();
+  assert.ok(last(s).rules_fired.includes("CEIL"));
+  assert.ok(last(s).estimate.spent_usd_ref > 1);
 });
 
 test("state: a rebuilt extension restores evidence and tier history from request.state", async () => {
@@ -277,4 +357,19 @@ test("state: signals and latency history survive a rebuild", async () => {
   await b.handlers.session_start({}, b.ctx);
   await b.route("continuation", { state: JSON.parse(JSON.stringify(r.state)) });
   assert.deepEqual(b.records("decisions.jsonl")[0].signals.active, ["SU:S3"]);
+});
+
+test("state: cache warmth and reference spend survive a rebuild (#54)", async () => {
+  const now = clock(), { w, e } = steer();
+  w.tier = "strong";
+  const a = setup({ engine: e, now });
+  await a.handlers.session_start({}, a.ctx);
+  await a.route(); settle(a, usage({ input: 1_000_000, output: 0 })); // $1.50 reference on strong
+  const r = await a.route(); // its state carries the cache and spend seen so far
+  const b = setup({ engine: e, now });
+  await b.handlers.session_start({}, b.ctx);
+  await b.route("continuation", { state: JSON.parse(JSON.stringify(r.state)) });
+  assert.ok(last(b).estimate.spent_usd_ref > 1);
+  assert.equal(last(b).estimate.cache_warm.strong, true); // without the state: no history, every cache cold
+  assert.equal(last(b).estimate.null_reason, null);
 });

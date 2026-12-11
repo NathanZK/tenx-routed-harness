@@ -10,6 +10,7 @@ export const POOL = {
     id: "google/gemini-4-hydrogen", provider: "google",
     efforts: ["low", "medium", "high", "xhigh"],
     effort_change_resets_cache: true, // Google caching doc: a thinking_level change busts the cache
+    cache_ttl_s: 300, min_cacheable: 4096, // ttl: conservative (docs say best-effort); min: Google implicit caching minimum
     reference: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 } as Price,
     paid: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as Price,
     source: "https://aistudio.google.com/docs/pricing", date: "2026-12-11",
@@ -18,6 +19,7 @@ export const POOL = {
     id: "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free", provider: "openrouter",
     efforts: ["off", "medium", "high"],
     effort_change_resets_cache: false,
+    cache_ttl_s: 300, min_cacheable: 4096, // assumed like Hydrogen: whether :free reports cached tokens is unverified (D19)
     reference: { input: 0.3, output: 1.2, cacheRead: 0.06, cacheWrite: 0 } as Price, // the paid listing of the same model
     paid: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as Price,
     source: "https://openrouter.ai/api/v1/models", date: "2026-12-11",
