@@ -3,19 +3,22 @@
 A plugin for the Pi coding agent that picks a **model and reasoning effort** for each piece of work, plus the
 evidence of what that saves and what it costs in failed tasks. Model routing inside Pi, not a second harness.
 
-## Status (8 December 2026)
+## Status (11 December 2026)
 
-- **No router code yet.** No model has been called and no money spent.
+- **Router partly built, not committed** (`plugin/`): a virtual model with the M1/M2 minimum rules, `/route off`, and
+  JSONL records. It was tried only with a scripted stand-in model. See [ROADMAP.md](ROADMAP.md) for the remaining
+  12 issues. The only real model calls so far are two small free-tier Gemini tests ([E7, E8](EXPERIMENTS.md)).
+  No money spent.
 - **Free-tier access only** (no payment or billing of any kind).
 - Verified: Harbor 0.28.0 evaluation and Pi 1.8.0 in containers.
 - Researched: datasets, network policy, providers.
-- **Next deadline: interim, Wednesday 9 December, 21:00 UTC.**
+- **Next deadline: final, Saturday 12 December, 21:00 UTC.** Interim committed 9 December.
 
 ## Plan
 
 [Roadmap](ROADMAP.md) · [Issues](https://github.com/NathanZK/tenx-routed-harness/issues) · [Working agreements](CONTRIBUTING.md)
 
-Six issues; start with the interim (#20).
+Twelve issues in dependency order; start with #39 (model pool).
 
 ## Documents
 

@@ -50,7 +50,9 @@ another decision model or your own second engine and say so.
 - **Tuning:** about 20 tasks from windows older than the newest, committed before tuning; tune only on these.
 - **Held-out:** 20 random tasks from the newest leaderboard window, drawn when the frozen tag is pushed.
   Commit as `HELDOUT.md` unchanged. Nothing in plugin or policy changes after the draw.
-- **Pool:** at least two models, two providers, dearest at least 3× the cheapest per token.
+- **Pool:** at least two models, two providers, dearest at least 3× the cheapest per token. The tutors' *Free API
+  keys menu* (11 Dec) adds that the gap must be at least 3× on **both input and output**, at $0 spend, with the
+  date each price was checked.
 
 | Config | What | Tuning runs | Held-out |
 |---|---|---|---|

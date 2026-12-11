@@ -1,7 +1,8 @@
 # TRP2 "The Routed Harness": environment
 
 Set up and checked on 2026-12-07/08. See also `DATASET_COMPATIBILITY.md`, `NETWORK_POLICY.md` and
-`TUNING_DATASET_ANALYSIS.md`. No router code, no provider key, no model calls, no paid services.
+`TUNING_DATASET_ANALYSIS.md`. No router code and no paid services. A free-tier Google key was added later on
+8 December for two small model tests (`EXPERIMENTS.md` E7, E8).
 No tuning or held-out tasks have been selected.
 
 ## Status
@@ -12,12 +13,12 @@ No tuning or held-out tasks have been selected.
 |---|---|---|
 | Docker Desktop 29.8.1 | image pull, build, run | |
 | Harbor 0.28.0 evaluator | `oracle` = 1.0 and `nop` = 0.0 on one older task and one July-window task | the other tasks; non-Python tasks; concurrency |
-| Pi 1.8.0, local image | prints version; exits 1 without a key | any model call |
-| Pi 1.8.0 install by Harbor | older task image; July task image **only with `--ae XDG_CONFIG_HOME=`** | **Pi has never worked on a task with a real model** |
+| Pi 1.8.0, local image | prints version; exits 1 without a key; one tool-call cycle with a free Gemini model (E7) | longer sessions |
+| Pi 1.8.0 install by Harbor | older task image; July task image **only with `--ae XDG_CONFIG_HOME=`** | **Pi has never worked on a benchmark task with a real model** (only a tiny local task, E8) |
 | July 2026 dataset | 111 IDs match the leaderboard window; 111 images exist with matching digests | 110 tasks never run |
 | Pi tools through Harbor, scripted stub (no model) | read, edit, run tests, graded result, trajectory | model behaviour, real provider APIs, caching, cost |
 | Fresh clone on the same Mac | locked install, uncached Pi build, `oracle`, dataset check | a new machine |
-| Model providers, mid-run model change, plugin loading | | not configured, not tested |
+| Model providers, mid-run model change, plugin loading | one free Google model; a probe extension loads in a Harbor run (E8) | a second provider, mid-run model change, any router |
 
 ## Prerequisites
 
@@ -145,9 +146,9 @@ bin/harbor run -d ibragim-badertdinov/swe-rebench-07-2026@2026-07-r4 -i '*<task>
 
 ## Pi execution
 
-**Real model: blocked.** No free API access is configured: no `.env` exists, no local model server is
-installed, and personal credentials on the machine were deliberately not used. No account was created and
-no paid or free model was called.
+**Real model: only the two small tests E7 and E8** (`EXPERIMENTS.md`), run later on 8 December with a free-tier
+Google key in the git-ignored `.env`. No paid model was called. The stand-in check below was done before that,
+when no model access was configured.
 
 **Plumbing check with a stand-in (not a model).** `scripts/stub_model.py` serves fixed tool calls on
 127.0.0.1. Provider `openai` (custom endpoint), model name `scripted-stub`, task
@@ -221,3 +222,28 @@ image, Harbor's egress-control sidecar image, more build cache, and task copies 
    unaffected.
 6. Harbor's Pi install needs the network on every trial.
 7. Tuning set and model pool not chosen.
+
+## Troubleshooting: Docker builds fail before the agent starts (Windows, Docker Desktop on WSL2)
+
+Known issue shared by the programme, 11 December 2026. **Not seen on this machine (macOS).** Change nothing
+pre-emptively, and do not change machine-wide networking settings without the owner's explicit approval.
+
+**Symptom:** `harbor run` fails while building or pulling the task image, before any agent log exists. Typical
+errors are timeouts or name-resolution failures on `apt-get`, `pip` or `git` inside the build, often trying an IPv6
+address first.
+
+**Cause:** unroutable IPv6 inside WSL2, or Docker's container DNS forwarding failing.
+
+**Diagnose (read-only):**
+
+1. `docker run --rm busybox nslookup pypi.org`: a failure means container DNS.
+2. `docker run --rm busybox wget -qO- -T 5 http://example.com >/dev/null && echo v4ok`: tests IPv4 egress.
+3. `docker run --rm busybox ping -6 -c1 -W3 2606:4700:4700::1111`: a failure here while step 2 works means
+   unroutable IPv6.
+4. In WSL: `cat /etc/resolv.conf` and `ip -6 route`, and record the output in the issue.
+
+**Fixes suggested by the programme (need the owner's approval; they change system settings):** disable IPv6 in
+WSL2 (`.wslconfig` / sysctl), and set explicit IPv4 DNS servers in Docker Desktop → Settings → Docker Engine
+(`"dns": ["1.1.1.1", "8.8.8.8"]`). Restart Docker Desktop, then rerun the read-only checks.
+
+**For evaluation:** a build failure is an infrastructure failure (PROTOCOL.md, #108), never a task failure.

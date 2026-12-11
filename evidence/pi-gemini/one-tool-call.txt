@@ -1,0 +1,5 @@
+# One real call through Pi 1.8.0, 2026-12-08 11:37 UTC. Free-tier key; key not recorded.
+$ docker run --rm --env-file .env routed-harness/pi:1.8.0 --provider google --model gemini-3.5-flash-lite --mode json -p "Run the command 'echo ok' and reply with its output."
+{"provider": "google", "model": "gemini-3.5-flash-lite", "stopReason": "toolUse", "thinkingLevel": "medium", "content": ["toolCall", "text"], "usage": {"input": 1286, "output": 52, "cacheRead": 0, "cacheWrite": 0, "reasoning": 33, "totalTokens": 1338, "cost": {"input": 0.0003858, "output": 0.00013, "cacheRead": 0, "cacheWrite": 0, "total": 0.0005158, "totalFromProvider": false}}}
+{"tool": "bash", "isError": false}
+{"provider": "google", "model": "gemini-3.5-flash-lite", "stopReason": "stop", "thinkingLevel": "medium", "content": ["text"], "usage": {"input": 1347, "output": 15, "cacheRead": 0, "cacheWrite": 0, "reasoning": 14, "totalTokens": 1362, "cost": {"input": 0.00040409999999999996, "output": 3.75e-05, "cacheRead": 0, "cacheWrite": 0, "total": 0.00044159999999999995, "totalFromProvider": false}}}

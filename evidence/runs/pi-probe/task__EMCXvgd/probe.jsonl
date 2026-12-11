@@ -1,0 +1,4 @@
+{"event":"loaded"}
+{"event":"served","provider":"google","served":"gemini-3.5-flash-lite"}
+{"event":"call","provider":"google","model":"gemini-3.5-flash-lite","stopReason":"toolUse","usage":{"input":1354,"output":73,"cacheRead":0,"cacheWrite":0,"reasoning":48,"totalTokens":1427,"cost":{"input":0.0004062,"output":0.0001825,"cacheRead":0,"cacheWrite":0,"total":0.0005886999999999999,"totalFromProvider":false}}}
+{"event":"call","provider":"google","model":"gemini-3.5-flash-lite","stopReason":"stop","usage":{"input":1447,"output":30,"cacheRead":0,"cacheWrite":0,"reasoning":14,"totalTokens":1477,"cost":{"input":0.0004341,"output":0.000075,"cacheRead":0,"cacheWrite":0,"total":0.0005091,"totalFromProvider":false}}}

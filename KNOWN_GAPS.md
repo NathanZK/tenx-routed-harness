@@ -1,0 +1,121 @@
+# Known gaps
+
+## Exposure to the July window before the held-out draw
+
+Recorded 8 December 2026. The held-out 20 are to be drawn from this window, so **the evaluation is not fully
+independent of what we know about the pool.**
+
+### Confirmed
+
+- **Local data:** `ibragim-badertdinov/swe-rebench-07-2026@2026-07-r4` (111 tasks), downloaded 7 December to
+  `.home/july/`.
+- **All 111 tasks:** IDs and aggregate metadata were inspected (repositories, languages, dates, container images,
+  sizes, categories, test and network settings). Scripts also opened each task's description (only its length
+  was shown) and test script (searched for install commands).
+- **Solutions:** solution files across the pool were opened by scripts to extract changed file paths. A few
+  paths and task names touching auth-like folders were shown. **One task** has a solution path that matches the
+  M1 path matcher. That is the reference solution's path, not anything an agent edited.
+- **One task, `nesquena__hermes-webui-3069`,** was run and partly read; every exposure is listed in
+  [excluded-tasks.txt](excluded-tasks.txt).
+- **No model was run on any July task.** The assistant helping with this work did see the information above.
+- **No held-out task identities were known:** the draw had not happened.
+
+### Influence on our work
+
+| Item | How |
+|---|---|
+| Prediction definitions | Rewritten after learning the pool has no review or plan task types and no payment or auth folders |
+| M1 and M2 | Designed after that was known. We cannot show they are independent of it, and treat them as influenced. M2 also rests on the brief's requirement to step up on run signals. The one-task M1 count came after the final M1 wording and changed nothing |
+| Tuning-set plan | Uses the July window's language mix (`TUNING_DATASET_ANALYSIS.md`) |
+| Proposed network settings | Drawn from the test-script search and the one task run (`NETWORK_POLICY.md`) |
+
+The three probabilities in `PREDICTIONS.md` were given after the author had been told the pool is all debugging
+tasks, and before the one-task M1 count.
+
+### Not established
+
+- Which package and revision the autograder draws from. The brief links a package that does not hold this window.
+- Whether the window will still be the newest on the day of the draw.
+- Whether any other text from these files reached a person or assistant. We checked the commands that were run,
+  not all of their output.
+
+What we did **not** find: any sign that the held-out set is contaminated by its solutions. No router exists, and
+nothing was fitted to a task's solution.
+
+### If `nesquena__hermes-webui-3069` is drawn
+
+It cannot be excluded from the draw. Disclose it as previously run. Its earlier runs must not count; only runs
+made after the draw do.
+
+## Policy freeze and tuning boundary
+
+**Frozen 8 December 2026, 23:09 UTC:** `routing-policy.json`, schema 1, SHA-256
+`d706e9e57ffcaac2cc2e45b524c768ed8e1534fe009ddeff95e90428ebb31152`. This fixes M1, M2, the minimum model, retry
+behaviour (D13) and the predictions that rest on them. The file is not yet committed, so this record and the hash
+are the proof of what was frozen. It is an interim freeze, not the Friday tag.
+
+From this point:
+
+- Tuning uses only tasks from windows before July 2026: the verified pool in
+  `evidence/dataset/tuning-pool-pre-july.txt`.
+- No July task file, path, solution, test or result is opened, and no July statistic is used for a design
+  decision.
+- No task is excluded, replaced or filtered from the official draw.
+- A change to the frozen file needs a recorded reason from pre-July evidence or the brief, and a new hash.
+
+## Where each decision's reasons come from
+
+"Independent" means the reason stands without knowing anything about the July pool. It does not mean the person
+or assistant deciding had not seen the pool.
+
+| Decision | Independent reason (brief or engineering) | Influenced by the July pool | Cannot be separated |
+|---|---|---|---|
+| Having minimum tiers at all | Brief requires minimum tiers for sensitive work | | |
+| M1 exists, with `payments` and `auth` | Brief names both | The decision to keep a path rule was taken knowing such folders are rare in the pool | Whether we would have added a second rule without that knowledge |
+| M1's other words and `token` pairs | Ordinary security vocabulary; whole words avoid tokenizers | | The word list was first proposed after the pool findings |
+| M2 (two failed test runs) | Brief requires step-up on run signals | Added to a policy discussion that began because path and task-type rules would not trigger | Its exact form, two failures in a row |
+| Strong model as the only minimum; retry keeps it | Two-model pool; a retry is the same call | | |
+| Pool (D7) | Published prices, free access, 3-times rule | No influence found | |
+| Prediction definitions | Observability from decision records | Rewritten because of the pool findings | The choice to define events through the policy file |
+| Probabilities and reasons | The author's judgment | Given after being told the pool is all debugging tasks | How much that moved them |
+| Tuning on Python tasks (D5) | The verified pre-July pool is Python only | The plan also cited the July language mix | |
+| Network settings (D10) | Equal rules for all configurations | Drawn from July test scripts and one July task | The particular allow and block list |
+
+## Router as built (9 December 2026)
+
+Run only against a scripted stand-in with no network. **No real model has been routed.**
+
+- Not built: engine seam and second engine (R2), switch pricing (R3), sub-tasks (R4), R5, step-down (R6), receipt
+  (R7). The frozen policy has no cost ceiling or other fields for these.
+- Not tried: real providers (a switch between vendors may behave differently from the stand-in), automatic
+  compaction, a context-overflow retry, Harbor, the effort level (every request uses Pi's `off` for a virtual model).
+- No fallback: if the chosen model keeps failing, the router asks for the same model again.
+- The plugin writes its records but no log of its own, and keeping Pi's standard error is not set up
+  (`PREDICTIONS.md`, instrumentation 5). The checker does not compare records with Pi's session log.
+- `PREDICTIONS.md` (instrumentation section) and `DECISIONS.md` D13 still say "not built". Left unchanged on the
+  owner's instruction not to modify predictions or the policy.
+
+### Confirmed defects (review of 9 December, stand-in models, not yet fixed)
+
+M1 misses an edit, and the call can go below the minimum, when:
+
+- the shell edits a file and commits it in the same command;
+- the edited file is ignored by git;
+- the directory is not a git repository (recorded as `git_error`, routing continues);
+- the file was already dirty at session start and is changed by the shell;
+- the session is resumed (`--continue`) or replaced (`new_session`): history starts empty.
+
+M2 does not fire for failing tests that are piped (`| tail`), time out, or are started by `bash -c`, `sudo`,
+`env` or `docker`. A passing `pytest --version` or `--collect-only` ends a failure streak. The first two are what
+D13 says; task text can steer an agent into any of these, which the brief forbids for a floor.
+
+Records and checking:
+
+- A duplicate key in the policy file is accepted and the later value wins, silently; `ignored_keys` is always
+  empty.
+- A compaction request leaves no usage record. A failed request records zeros. When a provider reports no cached
+  count, Pi's `cacheRead` is 0: only `provider_usage` shows what was actually said.
+- No plugin log is written, so no run can be eligible for prediction B.
+- `new_session` restarts `seq` under the same run id, which the checker then calls invalid.
+- The checker passes an empty file, a deleted record, omitted evidence, and a call without a minimum that did
+  not go to the run's default.
