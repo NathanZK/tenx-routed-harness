@@ -74,3 +74,9 @@ default). Pin `cost` in `models.json` so catalogue refreshes cannot change price
 
 Done: an extension loads in a Harbor run (E8). Not run: mid-run switch · effort change and cache · cross-provider replay in a tool
 loop · compaction event and cache reset · usage against provider dashboards · errors and retries.
+
+## `--model` and the `:free` suffix
+
+`docs/cli.md` says `--model` takes "`provider/id` and an optional `:<thinking>` suffix"; it does not say how an ID that itself
+contains `:` (`...:free`) is split. Not tested (no key). Until the owner's live probe, pass `--provider openrouter --model
+nvidia/nemotron-3-ultra-550b-a55b:free` without a thinking suffix, and set effort with `--thinking`.
