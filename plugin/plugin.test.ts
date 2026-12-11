@@ -417,6 +417,12 @@ test("session_compact resets the prefix estimate: from the compaction summary, o
   await t.route();
   assert.equal(last(t).estimate.prefix_tokens, 5000);
   assert.equal(last(t).estimate.cache_reset, "compaction");
+  // the documented getContextUsage wins over the summary guess; the undocumented tokensAfter is ignored
+  const u = setup({ engine: fake, now: clock() });
+  await u.route(); settle(u, cheapWarm);
+  u.handlers.session_compact({ compactionEntry: { summary: "x".repeat(8000), tokensAfter: 99999 } }, { ...u.ctx, getContextUsage: () => ({ tokens: 5000 }) });
+  await u.route();
+  assert.equal(last(u).estimate.prefix_tokens, 5000);
 });
 
 test("a direct request is priced at the tier it was routed to, and an effort change on it resets no cache", async () => {

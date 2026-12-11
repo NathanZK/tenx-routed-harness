@@ -182,7 +182,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     compacting = false;
     for (const c of Object.values(caches)) c.reset_reason = "compaction";
     const e = event?.compactionEntry, after = ctx?.getContextUsage?.()?.tokens;
-    const size = typeof e?.tokensAfter === "number" ? e.tokensAfter : typeof e?.summary === "string" ? Math.ceil(e.summary.length / 4) : typeof after === "number" ? after : null;
+    const size = typeof after === "number" ? after : typeof e?.summary === "string" ? Math.ceil(e.summary.length / 4) : null; // getContextUsage is documented; tokensAfter is not
     lastPrompt = size; lastOutput = 0; newToolChars = 0;
   });
 
