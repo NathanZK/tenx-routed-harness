@@ -5,14 +5,14 @@ Status labels: **Implemented** · **Verified** (run here) · **Documented** (rea
 
 ## Current
 
-**No router code exists.** What exists is the evaluation platform.
+**Router code exists but is uncommitted** (`plugin/`, see "Decision record" below; stand-in models only). The verified part is the evaluation platform.
 
 | Part | Status |
 |---|---|
 | Harbor 0.28.0 evaluator (`bin/harbor`) | Verified |
 | Pi 1.8.0 in a container and installed by Harbor | Verified (July images need `--ae XDG_CONFIG_HOME=`) |
 | Pi tool loop through Harbor with a scripted stand-in model | Verified |
-| Real model calls | Unknown (none made) |
+| Real model calls (Gemini 3.5 Flash-Lite) in Pi and Harbor, with a probe extension | Verified |
 | Network restriction on task copies | Verified |
 
 ## Intended (Proposed)
@@ -33,19 +33,54 @@ flowchart LR
 
 | Component | Responsibility | Status |
 |---|---|---|
-| Plugin | register the virtual model, `/route`, off switch, receipt | Proposed; the hook is Documented in Pi 1.8.0 |
+| Plugin | register the virtual model, `/route`, off switch, receipt | Virtual model, `/route` and off switch built in `plugin/`, tried with stand-in models only; receipt not built |
 | Routing engines | advise model, effort, confidence. Engine 1 no LLM; engine 2 swappable | Proposed |
 | Policy | the only place that decides; enforces floors **after** the engine | Proposed |
 | Switch pricing | stay against switch before any change | Proposed |
 | Cache tracker | warmth per model from time since last call and compaction | Proposed; provider lifetimes Documented |
 | Context | leave Pi's context alone except sub-task specs | Proposed; Pi drops other models' thinking (Documented) |
-| Execution models | at least two, two providers, 3× price gap | Proposed; **no approved pool** |
+| Execution models | at least two, two providers, 3× price gap | Proposed: D15 (Hydrogen + Nemotron 3 Ultra `:free`), live check in #39 |
 | Providers | Pi built-ins, configuration only | Documented |
 | Evaluation | Harbor runs A–F; outputs in `runs/`, records in `traces/` | Proposed; Harbor part Verified |
 
+## Decision record (written by `plugin/`; seen with stand-in models only)
+
+One JSON line per routed request, in `traces/`. It holds the evidence for the minimum-tier rules (`DECISIONS.md`
+D13), so `scripts/check_minimums.py` can recompute them. The plugin adds `default_model`, `pinned` (routing
+switched off) and `git_error`. Other fields R3 and R8 require (engine inputs and output,
+stay and switch estimates, actual usage, outcome) are added to the same line.
+
+| Field | Content |
+|---|---|
+| `run_id`, `task_id`, `seq` | which run and task; request order within the task |
+| `reason`, `failed_model`, `failed_error` | from Pi's `route()` request |
+| `policy_sha256` | hash of `routing-policy.json` as loaded |
+| `edited_paths` | every file edited so far: `{path, source, tool_call_id}`; `path` relative to the repository root; `source` is `edit`, `write` or `git` |
+| `test_runs` | every shell test run so far: `{tool_call_id, command, exit_code}` (the checker decides which commands are tests) |
+| `minimum` | what the plugin applied: `{model, rules}` |
+| `chosen_model` | model the request was routed to |
+
+Collection: successful `edit` and `write` calls from tool events; files changed by shell commands from
+`git status` run through `pi.exec` before each decision (files already dirty at session start are left out);
+exit codes from the bash tool result (`structuredContent.exit_code`). The plugin keeps the lists itself, because
+compaction removes older messages from what `route()` sees. Records go to `$ROUTER_TRACE_DIR`
+(`decisions.jsonl`, `policy.jsonl`, `usage.jsonl`).
+
+**Observed** (9 December, Pi 1.8.0 in a container with no network, a scripted stand-in for both models, a made-up
+repository): 10 records, including a 503 retry that kept the strong model, M2 applying and clearing, M1 from a
+shell-made file and from the `write` tool, and `/route off`; `check_minimums.py` reported nothing below the
+minimum, no claim mismatch and nothing invalid. A policy file with an extra key stopped Pi with exit code 1.
+
+**Calls without a minimum** go to `ROUTER_DEFAULT_MODEL`, which must be one of the policy's `tiers`; unset, it is
+the strong model (`DECISIONS.md` D14). With it unset the router never uses the cheap model, so routed runs must set
+it.
+
+Run: `pi -e plugin/index.ts --model router/auto`. Tests, in the Pi image:
+`node --experimental-strip-types --test plugin/rules.test.ts`.
+
 ## Unknown, and blocking design decisions
 
-1. Can our extension and settings be loaded into a Harbor trial? Harbor's Pi adapter has no option for it.
+1. Can our **settings** be applied in a Harbor trial? (Extensions load through a mount.)
 2. Does a mid-run switch behave as the source suggests, across two vendors?
 3. Do reported token counts support checking the switch estimates?
 4. Does an effort change keep the cache on the chosen models?

@@ -8,6 +8,25 @@ Evidence labels: **[S]** read in Pi 1.8.0 source or shipped docs · **[D]** docu
 **[O]** seen in a public endpoint · **[U]** user or third-party report · **[I]** my inference ·
 **[?]** unknown. Nothing here has been tested live.
 
+## Revision 11 December 2026 (overrides the pool below)
+
+The tutors' *Free API keys menu* (PDF, 11 Dec) and live price reads change the recommendation. The pool is now
+**`google/gemini-4-hydrogen` + `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`** (`DECISIONS.md` D15). The
+Cloudflare `glm-4.7-flash` pair (D7) is superseded. The full table, 3× calculation, fallbacks and rejections are in
+[ROADMAP.md, "Model pool"](ROADMAP.md#model-pool-checked-11-december-2026). New facts, read 11 Dec:
+
+- Google (aistudio.google.com/docs/pricing, /rate-limits, /caching, /deprecations): Hydrogen $1.50/$7.50, cached
+  $0.075; implicit caching only, minimum 4,096 tokens, 95% discount, best-effort lifetime; cache writes free until
+  **12 Jan 2027**, then 1.25×; free tier available, limits per **project** and only in the signed-in dashboard; a
+  `thinking_level` change resets the cache. `gemini-3.8-flash` costs $0.75/$3.75 until 31 Dec, then $1.50/$7.50.
+- OpenRouter public models API: `nvidia/nemotron-3-ultra-550b-a55b` $0.30/$1.20 (cache read $0.06); `:free`
+  variant $0; `nemotron-3.5-super-vl` $0.15/$0.47; `nemotron-3.5-lightning` $0.05/$0.16. Pi 1.8.0's bundled
+  catalogue still lists Ultra at $0.50/$2.15.
+- PDF: OpenRouter free 20/min and 50/day, and extra keys or accounts do not raise limits. The tutors saw 503s on
+  Hydrogen through `generateContent` before it worked. The 3× rule applies to both input and output.
+
+Sections below are kept as the 8 December record.
+
 ## Free-tier-only revision (8 December)
 
 **This section overrides the recommendations in sections 1, 7, 8 and 9 below**, which assumed paid access.

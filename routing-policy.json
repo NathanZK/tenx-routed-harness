@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "about": "Minimum-tier rules only (DECISIONS.md D13). The rest of the policy the brief requires (cost ceiling, latency target, step-down, no-switch) is not written yet. No router reads this file yet.",
+  "tiers": [
+    "cloudflare-workers-ai/@cf/zai-org/glm-4.7-flash",
+    "google/gemini-4-hydrogen"
+  ],
+  "minimum_model": "google/gemini-4-hydrogen",
+  "M1_sensitive_paths": {
+    "about": "A file edited earlier in the task has a path word below. Matching is on whole words, any case.",
+    "words": ["payment", "payments", "auth", "authn", "authz", "authentication", "authorization", "oauth", "security", "crypto", "cryptography", "password", "passwords", "jwt"],
+    "token_only_after": ["access", "refresh", "auth", "api", "session", "csrf", "bearer", "id"]
+  },
+  "M2_stuck": {
+    "about": "The two most recent test runs in the task both failed.",
+    "consecutive_failed_test_runs": 2,
+    "test_commands": [
+      "(\\S*/)?pytest\\b",
+      "\\S*python[\\d.]*\\s+-m\\s+(pytest|unittest)\\b",
+      "\\S*python[\\d.]*\\s+(\\S*/)?runtests\\.py\\b",
+      "\\S*python[\\d.]*\\s+(\\S*/)?manage\\.py\\s+test\\b",
+      "(\\./)?(tests/)?runtests\\.py\\b",
+      "(\\./)?bin/test\\b",
+      "(tox|nox)\\b",
+      "(npm|yarn|pnpm)(\\s+run)?\\s+test\\b",
+      "(npx\\s+)?(jest|vitest|mocha|rspec)\\b",
+      "go\\s+test\\b",
+      "cargo\\s+test\\b",
+      "make\\s+(test|check)\\b",
+      "(\\./)?(gradlew|gradle|mvnw|mvn)\\b.*\\btest\\b"
+    ]
+  }
+}

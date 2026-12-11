@@ -60,12 +60,17 @@ default). Pin `cost` in `models.json` so catalogue refreshes cannot change price
 
 ## Known limitations
 
-- Harbor's Pi adapter cannot add our extension or settings.
+- Harbor's Pi adapter has no extension option, but mounting a directory into `/root/.pi/agent/extensions/`
+  loads it (**Verified**, `experiments/harbor-smoke/`). Settings files are still not handled.
+- Harbor's trajectory and per-model totals use the **selected** model, not each message's model, so a virtual
+  router would be reported under its own name. Take the real model from the session file or our traces.
+- Pi's Google adapter does not record the served model; an extension can read `modelVersion` from
+  `provider_stream_event` (**Verified**).
 - July task images need `--ae XDG_CONFIG_HOME=` (**Verified**).
 - A router needing two providers needs two keys inside the trial.
 - The installed package has no tests.
 
-## Required tests (none run)
+## Tests still required
 
-Plugin loads in a Harbor run · mid-run switch · effort change and cache · cross-provider replay in a tool
+Done: an extension loads in a Harbor run (E8). Not run: mid-run switch · effort change and cache · cross-provider replay in a tool
 loop · compaction event and cache reset · usage against provider dashboards · errors and retries.

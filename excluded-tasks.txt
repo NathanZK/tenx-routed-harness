@@ -3,9 +3,16 @@
 # Older window. Also excluded from the held-out set.
 swe-rebench/tobymao__sqlglot-4661
 
-# Held-out window (15 May - 1 July 2026): oracle, nop and Pi install only, no model saw it.
+# Held-out window (15 May - 1 July 2026). No model was run on it. Every known exposure, 7-8 December 2026:
+#   - reference-solution (oracle) run          evidence/runs/july-compat-oracle
+#   - no-solution (nop) run                    evidence/runs/july-compat-nop
+#   - Pi install runs, failed then fixed       evidence/runs/july-compat-pi-install, july-compat-pi-install-fix
+#   - network-restricted copy, oracle run      evidence/runs/offline-oracle-july
+#   - scripted stand-in runs, no model         evidence/runs/stub-july-public, stub-july-isolated
+#   - its test files and test results were read
+#   - the first 400 characters of its task description were read
 # The autograder draws the held-out set, so we cannot keep it out of the draw.
-# If it is drawn, say so in KNOWN_GAPS.md.
+# If it is drawn, disclose it as previously run; the earlier runs do not count (KNOWN_GAPS.md).
 ibragim-badertdinov/nesquena__hermes-webui-3069
 
 # SWE-rebench V2.1, used for an evaluator and install check.
