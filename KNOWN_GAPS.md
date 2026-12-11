@@ -144,3 +144,9 @@ Records and checking:
   (owner's runbook); the compaction label rests on `session_before_compact`, untested against real Pi.
 - The checker still passes a deleted record, omitted evidence, and a call without a minimum that did
   not go to the run's default.
+
+## Sub-task routing (#107)
+
+- Tested with a fake spawner only. No real child process was started: whether `pi` and the keys are on PATH inside Harbor, and whether `--model` accepts an id ending in `:free` unchanged, are unchecked.
+- The agent chooses whether to call `subtask`; the call rate is unknown until a real run.
+- The child's own calls are not routed (concrete model), and its usage is Pi's numbers, not the provider's raw payload.

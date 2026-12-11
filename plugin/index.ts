@@ -10,12 +10,14 @@
 // through git (diff against the restored start sha), not from state. `direct` requests get no state and change nothing.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { join, relative, resolve } from "node:path";
 import { fresh, isWarm, type ModelCache } from "./cache.ts";
 import { features, getEngine, type Engine } from "./engine.ts";
 import { estimate } from "./estimate.ts";
 import { POOL } from "./prices.ts";
 import { explain, receipt } from "./explain.ts";
+import { defaultSpawn, register as registerSubtask, type Spawner } from "./subtask.ts";
 import { extractRaw, normalise, paidCost, refCost } from "./usage.ts";
 import { decide, loadPolicy, noteCallOn } from "./policy.ts";
 import { requiredRules, type Edit, type TestRun } from "./rules.ts";
@@ -28,7 +30,7 @@ export default function (pi: any) {
 }
 
 /** The plugin proper. `opts` exists for tests: a fake environment, clock and engine. */
-export function build(pi: any, opts: { env?: Record<string, string | undefined>; now?: () => number; engine?: Engine; stderr?: (s: string) => void } = {}) {
+export function build(pi: any, opts: { env?: Record<string, string | undefined>; now?: () => number; engine?: Engine; stderr?: (s: string) => void; spawn?: Spawner } = {}) {
   const env = opts.env ?? process.env;
   const now = opts.now ?? Date.now;
   const engine = opts.engine ?? getEngine(env.ROUTER_ENGINE); // an unknown name throws: Pi stops at load
@@ -94,6 +96,9 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
 
   const poolParams = (t: string) => ({ ttl_s: pool[t]?.cache_ttl_s ?? 0, min_cacheable: pool[t]?.min_cacheable ?? Infinity,
     effort_change_resets_cache: pool[t]?.effort_change_resets_cache ?? false });
+  // A child process started by the subtask tool carries ROUTER_LEVEL=subtask and its parent's ids (#107).
+  const level = () => (env.ROUTER_LEVEL === "subtask" ? "subtask" : "call");
+  const parentLink = () => (env.ROUTER_PARENT_RUN_ID ? { run_id: env.ROUTER_PARENT_RUN_ID, seq: Number(env.ROUTER_PARENT_SEQ) } : null);
   const addEdit = (path: string, source: string, tool_call_id: string | null) => {
     if (!edits.some((e) => e.path === path)) edits.push({ path, source, tool_call_id });
   };
@@ -307,7 +312,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
       if (engine_error) log("WARN", `seq ${seq + 1}: engine error: ${engine_error}`);
       if (git_error && git_error !== warnedGit) log("WARN", `seq ${seq + 1}: ${(warnedGit = git_error)}`); // once per distinct error
       last = {
-        schema: "decision.v2", config, attempt, seq: ++seq, ts: new Date(now()).toISOString(), level: "call", reason: request.reason,
+        schema: "decision.v2", config, attempt, seq: ++seq, ts: new Date(now()).toISOString(), level: level(), parent: parentLink(), reason: request.reason,
         failed: { model: request.failed ? `${request.failed.model.provider}/${request.failed.model.id}` : null, error: request.failed?.message?.errorMessage ?? null },
         engine: { name: engine.name, version: engine.version, inputs: f, partial, output: advice && { tier: advice.tier, effort: advice.effort, confidence: advice.confidence, reason: advice.reason }, error: engine_error, ms: engine_ms },
         signals: { S1: f.failed_commands_recent, S2: f.failed_test_streak, S3: f.max_edits_same_file, S4: f.turns_since_progress, active: step_up },
@@ -325,6 +330,54 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
       return direct ? { model, thinkingLevel: decision.effort } : { model, thinkingLevel: decision.effort, state: snapshot() };
     },
   });
+
+  // Second routing level (#107). The child gets no subtask tool of its own: depth is 1.
+  if (env.ROUTER_LEVEL !== "subtask") {
+    registerSubtask(pi, {
+      spawn: opts.spawn ?? defaultSpawn, pluginPath: fileURLToPath(new URL("./index.ts", import.meta.url)), cwdOf: (ctx) => ctx.cwd, env, now,
+      parent: () => ({ run_id, seq: last?.seq ?? 0 }),
+      decide(spec_tokens) {
+        // The spec is a new prefix: first call, every cache cold, no earlier tier to stay on. The parent's floors still bind the child.
+        const rules = requiredRules(edits, testRuns, policy.floors);
+        const { features: f } = features({ call_index: 1, reason: "user", signals: initial(), current_tier: null, tiers: policy.tier_order,
+          prefix_tokens_est: spec_tokens, cache_warm: Object.fromEntries(policy.tier_order.map((t) => [t, false])) });
+        let advice = null, engine_error: string | null = null;
+        const t0 = performance.now();
+        try { advice = engine.advise(f); } catch (error) { engine_error = String(error); }
+        const engine_ms = performance.now() - t0;
+        const input = { pinned, advice, engine_failed: engine_error !== null, reason: "user", floor_rules: rules, retry_had_minimum: false, prev_tier: null, calls_on_tier: null,
+          cache_warm: false, switch_estimate: null, stay_estimate: null, spent_usd: spentRef, next_call_usd: null,
+          latency_median_s: Object.fromEntries(policy.tier_order.map((t) => [t, null])), step_up: [], last_test_passed: null, quiet_calls: 0 };
+        const tp = performance.now();
+        const d = decide(policy, input);
+        const policy_ms = performance.now() - tp;
+        const price = pool[d.tier]?.reference;
+        const rec = {
+          schema: "decision.v2", config, attempt, seq: ++seq, ts: new Date(now()).toISOString(), level: "subtask", parent: { run_id, seq: last?.seq ?? 0 }, reason: "subtask",
+          failed: { model: null, error: null }, spec_tokens,
+          engine: { name: engine.name, version: engine.version, inputs: f, partial: false, output: advice && { tier: advice.tier, effort: advice.effort, confidence: advice.confidence, reason: advice.reason }, error: engine_error, ms: engine_ms },
+          signals: { S1: 0, S2: 0, S3: 0, S4: 0, active: [] },
+          policy: { sha256, version: policy.version, rules_fired: d.rules_fired, deciding_rule: d.deciding_rule, floor: d.floor, overridden: d.overridden, pinned, ms: policy_ms, inputs: input },
+          previous: { model: null, effort: null }, chosen: { model: d.model_id, effort: d.effort, tier: d.tier, switched: false, effort_clamped: d.effort_clamped },
+          estimate: { prefix_tokens: spec_tokens, cache_warm: Object.fromEntries(policy.tier_order.map((t) => [t, false])), stay_usd_ref: null,
+            switch_usd_ref: price ? (spec_tokens * (price.cacheWrite || price.input)) / 1e6 : null, payback_calls: null, cache_reset: null,
+            spent_usd_ref: spentRef, cost_paid_usd: 0, null_reason: "subtask: fresh context, nothing to stay on; switch_usd_ref is the cold cost of the spec" },
+          evidence: { edited_paths: edits, test_runs: testRuns, git_error: null, start_sha: startSha },
+        };
+        write("decisions.jsonl", rec);
+        decisions.push(rec);
+        return { model: d.model_id, effort: d.effort, tier: d.tier, seq: rec.seq, floor_tier: d.floor.tier };
+      },
+      finish(c, r) {
+        const ref = pool[c.tier]?.reference;
+        const u = r.usage && { input_uncached: r.usage.input, input_cached: r.usage.cacheRead, cache_write: r.usage.cacheWrite, output: r.usage.output, reasoning: 0 };
+        const usage = u && { kind: "subtask", ...u, source: "pi", provider_raw: null, latency_ms: r.latency_ms, ttfb_ms: null, cost_paid_usd: 0, cost_ref_usd: ref ? refCost(ref, u) : 0 };
+        if (usage) { spentRef += usage.cost_ref_usd; usageBySeq.set(c.seq, usage); }
+        write("usage.jsonl", { schema: "usage.v2", seq: c.seq, model: c.model, response_id: null, usage, child: { ...r.child, spec_tokens: r.spec_tokens },
+          usage_missing_reason: usage ? null : r.error ? "child failed" : "no usage reported", usage_error: r.error });
+      },
+    });
+  }
 
   pi.registerCommand("route", {
     description: "Explain the last routing decisions; 'off' pins the strong model, 'on' resumes routing, 'receipt' shows the task receipt",

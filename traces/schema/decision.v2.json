@@ -11,6 +11,9 @@
     "seq": { "type": "integer" },
     "ts": { "type": "string" },
     "level": { "enum": ["call", "subtask"] },
+    "parent": { "type": ["object", "null"], "required": ["run_id", "seq"], "properties": { "run_id": { "type": "string" }, "seq": { "type": "integer" } } },
+    "spec_tokens": { "type": "integer" },
+    "child": { "type": "object", "required": ["model", "calls", "first_request_tokens"] },
     "reason": { "type": "string" },
     "failed": { "type": "object", "required": ["model", "error"], "properties": { "model": { "type": ["string", "null"] }, "error": { "type": ["string", "null"] } } },
     "engine": {
@@ -40,7 +43,7 @@
     "usage": {
       "type": ["object", "null"],
       "required": ["kind", "input_uncached", "input_cached", "cache_write", "output", "reasoning", "provider_raw", "latency_ms", "ttfb_ms", "cost_paid_usd", "cost_ref_usd"],
-      "properties": { "kind": { "enum": ["call", "direct", "compaction", "unrouted"] }, "latency_ms": { "type": ["number", "null"] }, "cost_ref_usd": { "type": "number" } }
+      "properties": { "kind": { "enum": ["call", "direct", "compaction", "unrouted", "subtask"] }, "latency_ms": { "type": ["number", "null"] }, "cost_ref_usd": { "type": "number" } }
     },
     "usage_missing_reason": { "type": ["string", "null"] },
     "usage_error": { "type": ["string", "null"] },

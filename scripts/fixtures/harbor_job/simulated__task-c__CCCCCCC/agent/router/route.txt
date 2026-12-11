@@ -1,0 +1,3 @@
+#1 started on Nemotron 3 Ultra 550b A55b (medium): engine 'steer' suggested the cheap tier at 1.00 confidence.
+#2 started on Gemini 4 Hydrogen (medium): engine 'steer' suggested the strong tier at 1.00 confidence.
+#3 stayed on Nemotron 3 Ultra 550b A55b (medium): engine 'steer' suggested the strong tier at 1.00 confidence, but the cooldown rule NS_COOLDOWN kept the model. Staying est. $0.0022; switching est. $0.0362 (cache warm), a switch would never pay back.
