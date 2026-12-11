@@ -112,9 +112,9 @@ bin/harbor run -d ibragim-badertdinov/swe-rebench-07-2026@2026-07-r4 -i '*<task>
    the override also behaves during a real agent run is untested. A setup failure shows as an exception,
    not a test failure; check for exceptions before counting a result.
 2. **The agent has public network access** as published; see `NETWORK_POLICY.md`.
-3. **Language mismatch.** The leaderboard's windows up to April 2026 are Python only; the held-out window is
-   about 80% not Python. A tuning set from older Harbor leaderboard tasks cannot cover Go, Java, Rust or
-   TypeScript. See `TUNING_DATASET_ANALYSIS.md`.
+3. **Language mismatch.** The leaderboard's windows up to April 2026 are Python only. The five held-out tasks are
+   all Python and fall in the same window as the tuning pool (2026-04-12 to 2026-05-07), so tuning and held-out share the window;
+   a tuning set from Python tasks still cannot cover Go, Java, Rust or TypeScript. See `TUNING_DATASET_ANALYSIS.md`.
 4. **The package changes.** `r4` (November 2026) rebuilt images to remove traces of hidden tests. Pin the
    revision. Per its changelog, three tasks need network during verification: `ubugeeei-prod__vize-1508`,
    `livekit__agents-5944`, `mvanhorn__cli-printing-press-2002`; some images are offline-mode, so an agent

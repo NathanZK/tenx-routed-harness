@@ -21,4 +21,4 @@ Status: **tested** (unit or stand-in test, no real provider) · **unverified** (
 | C13 | Task text cannot lower a floor in a live run | unverified | PENDING | C1 in unit tests | RUNBOOK D3 |
 | C14 | Paid cost is $0 | tested by construction | 0.95 | free keys only (D12); `plugin/prices.test.ts` "paid cost is zero"; the reference cost is a labelled ESTIMATE | provider dashboards (RUNBOOK B) |
 
-Limits: the evaluation is not independent of the July pool (KNOWN_GAPS.md); held-out tasks are mostly not Python while tuning is Python only; A and B have no router trace, so their latency and cache figures come from Harbor's token totals (assumption in `scripts/analyze.py`).
+Limits: the evaluation is not independent of the July pool (KNOWN_GAPS.md); tuning and held-out share one window and language (all five held-out tasks are Python, 2026-04-12 to 2026-05-07; only IDs and repositories are excluded, KNOWN_GAPS.md); A and B have no router trace, so their latency and cache figures come from Harbor's token totals (assumption in `scripts/analyze.py`).
