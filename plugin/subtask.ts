@@ -71,7 +71,8 @@ export async function runSubtask(p: Params, ctx: any, d: Deps, signal?: AbortSig
   const spec = buildSpec(p), spec_tokens = estTokens(spec);
   const env: Record<string, string | undefined> = { ...d.env, ...d.childEnv(spec_tokens) };
   // The model is router/auto: the child routes itself (no --thinking: the router picks the effort).
-  const args = ["--mode", "json", "--no-session", "-e", d.pluginPath, "--model", "router/auto", "-p", spec];
+  // --no-extensions: Harbor auto-discovers the plugin too; the explicit -e still loads (cli.md). The spec stays in argv: cli.md only says piped stdin is prepended to a prompt, not that -p alone reads it.
+  const args = ["--mode", "json", "--no-session", "--no-extensions", "-e", d.pluginPath, "--model", "router/auto", "-p", spec];
   const t0 = d.now();
   let out: Spawned;
   try {

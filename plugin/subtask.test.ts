@@ -38,9 +38,10 @@ test("a call spawns pi on router/auto with the plugin loaded; the child's env li
   const r = await run(s);
   const { cmd, args, o } = sp.seen[0];
   assert.equal(cmd, "pi");
-  assert.deepEqual(args.slice(0, 4), ["--mode", "json", "--no-session", "-e"]);
-  assert.match(args[4], /plugin\/index\.ts$/);
-  assert.deepEqual(args.slice(5), ["--model", "router/auto", "-p", buildSpec(params)]); // the router picks the effort: no --thinking
+  // --no-extensions first: in Harbor the plugin is also auto-discovered, and would load twice; explicit -e still loads (cli.md)
+  assert.deepEqual(args.slice(0, 5), ["--mode", "json", "--no-session", "--no-extensions", "-e"]);
+  assert.match(args[5], /plugin\/index\.ts$/);
+  assert.deepEqual(args.slice(6), ["--model", "router/auto", "-p", buildSpec(params)]); // the router picks the effort: no --thinking
   assert.equal(o.cwd, "/repo");
   assert.deepEqual([o.env.ROUTER_LEVEL, o.env.ROUTER_PARENT_SEQ, o.env.ROUTER_INHERITED_FLOOR, o.env.ROUTER_RUN_ID, o.env.ROUTER_TRACE_DIR], ["subtask", "1", undefined, "p:child1", s.dir]);
   assert.match(o.env.ROUTER_PARENT_RUN_ID, /^p:\d+:\d+$/);
