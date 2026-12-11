@@ -112,3 +112,20 @@ test("replay: the unchanged policy changes nothing; a policy with a longer coold
   assert.match(out, /changed decisions: 0 of 6/);
   assert.match(out, /ESTIMATE/);
 });
+
+test("merged review fixes in v2: effort_clamped recorded and validated, direct usage kind, replay reproduces", async () => {
+  const { w, e } = steer();
+  w.effort = "high";
+  const s = setup({ engine: e, now: clock() });
+  await s.handlers.session_start({}, s.ctx);
+  s.handlers.tool_result({ toolName: "edit", isError: false, input: { path: "src/auth/login.py" }, toolCallId: "t" }, s.ctx);
+  await s.route(); end(s); // cheap/high advice raised to strong by the M1 floor: the advice's effort was not used
+  await s.route("direct"); end(s);
+  const joined = join_(s);
+  assert.deepEqual(joined[0].chosen.effort_clamped, { from: "high", to: "medium" });
+  assert.equal(joined[1].usage.kind, "direct");
+  for (const r of joined) assert.deepEqual(validate(r), []);
+  assert.ok(validate({ ...joined[0], chosen: { ...joined[0].chosen, effort_clamped: undefined } }).length > 0);
+  const { policy } = loadPolicy(readFileSync(new URL("../routing-policy.json", import.meta.url), "utf8"));
+  assert.equal(replay(policy, joined).changed, 0);
+});

@@ -5,7 +5,7 @@ import { activeSignals, initial, reduce, type SignalEvent, type SignalState } fr
 import { decide, loadPolicy, type Advice } from "./policy.ts";
 
 const { policy } = loadPolicy(readFileSync(new URL("../routing-policy.json", import.meta.url), "utf8"));
-const o = { floors: policy.floors, s1_window: policy.step_up.S1_failed_commands.window };
+const o = { floors: policy.floors, s1_window: policy.step_up.S1_failed_commands.window, s3_window: policy.step_up.S3_repeated_edits.window };
 const run = (events: SignalEvent[], s: SignalState = initial()) => events.reduce((st, e) => reduce(st, e, o), s);
 const bash = (command: string, exit_code: number | null): SignalEvent => ({ type: "bash", command, exit_code });
 const edit = (path: string): SignalEvent => ({ type: "edit", path });
@@ -35,11 +35,21 @@ test("S2: consecutive failed test runs; a pass resets; unknown is not a failure"
   assert.equal(run([f, f, bash("pytest", 0)]).test_streak, 0);
 });
 
-test("S3: four edits to one path; other paths do not add up; never resets", () => {
+test("S3: four edits to one path within the last 10 successful edits; other paths do not add up", () => {
   assert.deepEqual(active([edit("a"), edit("a"), edit("a")]), []);
   assert.deepEqual(active([edit("a"), edit("b"), edit("a"), edit("b"), edit("a"), edit("b")]), []);
   assert.deepEqual(active([edit("a"), edit("a"), edit("a"), edit("a")]), ["SU:S3"]);
   assert.deepEqual(active([edit("a"), edit("a"), edit("a"), bash("pytest", 0), edit("a")]), ["SU:S3"]);
+});
+
+test("S3 is a sliding window: old edits age out, so it can clear and step-down is not dead", () => {
+  const others = ["b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map(edit); // ten successful edits to other files
+  assert.deepEqual(active([edit("a"), edit("a"), edit("a"), edit("a"), ...others]), []);
+  assert.deepEqual(active([edit("a"), edit("a"), edit("a"), edit("a"), ...others.slice(0, 6)]), ["SU:S3"]); // all four 'a' still in the last 10; a seventh edit pushes one out
+  assert.deepEqual(active([edit("a"), edit("a"), edit("a"), edit("a"), ...others.slice(0, 7)]), []);
+  assert.equal(run([...Array(30).fill(edit("a"))]).recent_edits.length, policy.step_up.S3_repeated_edits.window);
+  // many edits to a single file keep S3 on while it continues, and off ten edits after it stops
+  assert.deepEqual(active([...Array(30).fill(edit("a")), ...others]), []);
 });
 
 test("S4: six turns without progress; a new path or a fail->pass resets it", () => {
