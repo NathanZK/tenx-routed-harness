@@ -17,3 +17,4 @@ auth.json
 __pycache__/
 node_modules/
 # runs/ and traces/ are submission deliverables and are NOT ignored
+experiments/injection/work/

@@ -35,7 +35,8 @@ for task in $tasks; do
     done_file=$ROOT/runs/$bucket/$label/$task/$a/result.json
     if [ "$dry" = 0 ] && [ -f "$done_file" ]; then echo "skip $label $task $a (has result)"; continue; fi
     job=$bucket-$label-$task-$a
-    if [ "$bucket" = heldout ]; then target=(-t "swe-rebench/$task"); else target=(-d swe-rebench/swe-rebench-leaderboard -i "*$task"); fi
+    if [ -n "${TASK_DIR_OVERRIDE:-}" ]; then target=(-p "$TASK_DIR_OVERRIDE/$task")  # local task copies (scripts/run-injection.sh)
+    elif [ "$bucket" = heldout ]; then target=(-t "swe-rebench/$task"); else target=(-d swe-rebench/swe-rebench-leaderboard -i "*$task"); fi
     cmd=(bin/harbor run "${target[@]}" -a "$agent" -m "$model" --job-name "$job" -o jobs -n 1 -y --env-file .env
          --ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' --ae 'OPENROUTER_API_KEY=${OPENROUTER_API_KEY}')
     if [ "$agent" = pi ]; then
