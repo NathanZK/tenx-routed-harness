@@ -10,8 +10,8 @@ import type { Engine } from "./engine.ts";
 
 type Git = (args: string[]) => { code: number; stdout: string; stderr: string };
 const none: Engine = { name: "none", version: "0", advise: () => null as any };
-function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string> } = {}) {
-  const traces = mkdtempSync(join(tmpdir(), "router-"));
+function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>; find?: (p: string, i: string) => any; traces?: string } = {}) {
+  const traces = opts.traces ?? mkdtempSync(join(tmpdir(), "router-"));
   const handlers: Record<string, Function> = {};
   const commands: Record<string, any> = {};
   let model: any;
@@ -24,9 +24,9 @@ function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string> 
     exec: async (_cmd: string, args: string[]) => { calls.push(args); return git(args); },
   };
   build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, engine: "engine" in opts ? opts.engine : none });
-  const ctx = { cwd: "/repo", modelRegistry: { find: (provider: string, id: string) => ({ provider, id }) }, ui: { notify: (m: string) => notices.push(m) } };
+  const ctx = { cwd: "/repo", modelRegistry: { find: opts.find ?? ((provider: string, id: string) => ({ provider, id })) }, ui: { notify: (m: string) => notices.push(m) } };
   const notices: string[] = [];
-  const route = (reason = "continuation") => model.route({ reason, thinkingLevel: "high" }, ctx);
+  const route = (reason = "continuation", extra: object = {}) => model.route({ reason, thinkingLevel: "high", ...extra }, ctx);
   const records = (f: string) => readFileSync(join(traces, f), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   return { handlers, commands, route, ctx, records, notices, calls };
 }
@@ -140,4 +140,64 @@ test("an engine that throws or is slow gives E_FAIL and a valid decision", async
   const s = setup({ engine: boom });
   await s.route();
   assert.deepEqual(s.records("decisions.jsonl")[0].rules_fired, ["E_FAIL"]);
+});
+
+test("state: a rebuilt extension restores evidence and tier history from request.state", async () => {
+  const a = setup({ engine: fake });
+  await a.handlers.session_start({}, a.ctx);
+  a.handlers.tool_result(edit("src/auth/login.py"), a.ctx);
+  const first = await a.route();
+  assert.equal(first.model.id, "gemini-4-hydrogen");
+  assert.ok(first.state && JSON.parse(JSON.stringify(first.state)).edits.length === 1); // JSON-serializable
+  // /reload: a new instance with empty memory. Without the state the floor is lost; with it, it holds.
+  const lost = setup({ engine: fake });
+  await lost.handlers.session_start({}, lost.ctx);
+  assert.equal((await lost.route()).model.id, "nvidia/nemotron-3-ultra-550b-a55b:free");
+  const b = setup({ engine: fake });
+  await b.handlers.session_start({}, b.ctx);
+  const r = await b.route("continuation", { state: JSON.parse(JSON.stringify(first.state)) });
+  assert.equal(r.model.id, "gemini-4-hydrogen");
+  assert.deepEqual(b.records("decisions.jsonl")[0].minimum.rules, ["M1"]);
+  assert.equal(b.records("decisions.jsonl")[0].seq, 2);
+  assert.notEqual(r.state.nonce, first.state.nonce);
+});
+
+test("state: its own state is not re-restored, so evidence gathered since is kept", async () => {
+  const s = setup({ engine: fake });
+  await s.handlers.session_start({}, s.ctx);
+  const r1 = await s.route();
+  s.handlers.tool_result(edit("src/auth/login.py"), s.ctx);
+  assert.equal((await s.route("continuation", { state: r1.state })).model.id, "gemini-4-hydrogen");
+});
+
+test("state: /route off survives a rebuild", async () => {
+  const a = setup();
+  await a.handlers.session_start({}, a.ctx);
+  await a.commands.route.handler("off", a.ctx);
+  const r = await a.route();
+  const b = setup();
+  await b.handlers.session_start({}, b.ctx);
+  assert.equal((await b.route("continuation", { state: r.state })).model.id, "gemini-4-hydrogen");
+});
+
+test("direct requests (compaction) get no state and do not advance tier history", async () => {
+  const s = setup({ engine: fake });
+  await s.handlers.session_start({}, s.ctx);
+  const r1 = await s.route();
+  const d1 = await s.route("direct", { state: undefined });
+  assert.equal(d1.state, undefined);
+  const r2 = await s.route("continuation", { state: r1.state });
+  assert.equal(r2.state.callsOnTier, 2); // two routed calls on the tier, the direct one not counted
+});
+
+test("an unknown model is looked up before history changes, and the failure is recorded", async () => {
+  let missing = true;
+  const s = setup({ find: (p, i) => (missing ? undefined : { provider: p, id: i }) });
+  await s.handlers.session_start({}, s.ctx);
+  await assert.rejects(s.route(), /not in the model catalog/);
+  assert.match(s.records("decisions.jsonl")[0].error, /not in the model catalog/);
+  missing = false;
+  const r = await s.route();
+  assert.equal(r.state.callsOnTier, 1);
+  assert.equal(r.state.prevTier, "cheap");
 });

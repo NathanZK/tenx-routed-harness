@@ -62,6 +62,11 @@ above is kept as history. The M1 same-command-commit defect is fixed in `plugin/
 still disclosed, not fixed: git-ignored files, non-git directory, resumed sessions, piped or `bash -c` test commands.
 The step-up and step-down sections are empty stubs until #104, which re-freezes again with a new hash.
 
+Update (review fixes): resumed sessions are no longer a gap for the router's own evidence. Edits, test runs, start sha and tier history
+are returned as router `state` and restored from `request.state` after /reload, /new, /resume and /fork. What remains: tool calls
+made after the last `route()` of a process that died are re-found only through git, not from state. The policy file is unchanged
+by the review fixes, so the hash above stands.
+
 From this point:
 
 - Tuning uses only tasks from windows before July 2026: the verified pool in
