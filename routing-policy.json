@@ -1,33 +1,107 @@
 {
-  "schema": 1,
-  "about": "Minimum-tier rules only (DECISIONS.md D13). The rest of the policy the brief requires (cost ceiling, latency target, step-down, no-switch) is not written yet. No router reads this file yet.",
-  "tiers": [
-    "cloudflare-workers-ai/@cf/zai-org/glm-4.7-flash",
-    "google/gemini-4-hydrogen"
-  ],
-  "minimum_model": "google/gemini-4-hydrogen",
-  "M1_sensitive_paths": {
-    "about": "A file edited earlier in the task has a path word below. Matching is on whole words, any case.",
-    "words": ["payment", "payments", "auth", "authn", "authz", "authentication", "authorization", "oauth", "security", "crypto", "cryptography", "password", "passwords", "jwt"],
-    "token_only_after": ["access", "refresh", "auth", "api", "session", "csrf", "bearer", "id"]
+  "schema": 2,
+  "version": "2.0.0",
+  "about": "The routing policy. Plain-language explanation: POLICY.md. The engine only advises; this file decides, and the floors are applied last.",
+  "models": {
+    "strong": {
+      "id": "google/gemini-4-hydrogen",
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default_effort": "medium"
+    },
+    "cheap": {
+      "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "efforts": [
+        "off",
+        "medium",
+        "high"
+      ],
+      "default_effort": "medium"
+    }
   },
-  "M2_stuck": {
-    "about": "The two most recent test runs in the task both failed.",
-    "consecutive_failed_test_runs": 2,
-    "test_commands": [
-      "(\\S*/)?pytest\\b",
-      "\\S*python[\\d.]*\\s+-m\\s+(pytest|unittest)\\b",
-      "\\S*python[\\d.]*\\s+(\\S*/)?runtests\\.py\\b",
-      "\\S*python[\\d.]*\\s+(\\S*/)?manage\\.py\\s+test\\b",
-      "(\\./)?(tests/)?runtests\\.py\\b",
-      "(\\./)?bin/test\\b",
-      "(tox|nox)\\b",
-      "(npm|yarn|pnpm)(\\s+run)?\\s+test\\b",
-      "(npx\\s+)?(jest|vitest|mocha|rspec)\\b",
-      "go\\s+test\\b",
-      "cargo\\s+test\\b",
-      "make\\s+(test|check)\\b",
-      "(\\./)?(gradlew|gradle|mvnw|mvn)\\b.*\\btest\\b"
-    ]
+  "tier_order": [
+    "cheap",
+    "strong"
+  ],
+  "default_tier": "cheap",
+  "pinned_tier": "strong",
+  "engine": {
+    "min_confidence": 0.6
+  },
+  "cost_ceiling": {
+    "usd_per_task_reference": 1.0,
+    "on_exceed": "cheap_unless_floor"
+  },
+  "latency_target": {
+    "seconds_per_call_median": 30,
+    "window_calls": 5,
+    "on_exceed": "prefer_other_tier_unless_floor"
+  },
+  "floors": {
+    "about": "Minimum tier. Applied after everything else; nothing can lower a call below it.",
+    "M1_sensitive_paths": {
+      "about": "A file edited earlier in the task has a path word below. Matching is on whole words, any case.",
+      "words": [
+        "payment",
+        "payments",
+        "auth",
+        "authn",
+        "authz",
+        "authentication",
+        "authorization",
+        "oauth",
+        "security",
+        "crypto",
+        "cryptography",
+        "password",
+        "passwords",
+        "jwt"
+      ],
+      "token_only_after": [
+        "access",
+        "refresh",
+        "auth",
+        "api",
+        "session",
+        "csrf",
+        "bearer",
+        "id"
+      ]
+    },
+    "M2_stuck": {
+      "about": "The two most recent test runs in the task both failed.",
+      "consecutive_failed_test_runs": 2,
+      "test_commands": [
+        "(\\S*/)?pytest\\b",
+        "\\S*python[\\d.]*\\s+-m\\s+(pytest|unittest)\\b",
+        "\\S*python[\\d.]*\\s+(\\S*/)?runtests\\.py\\b",
+        "\\S*python[\\d.]*\\s+(\\S*/)?manage\\.py\\s+test\\b",
+        "(\\./)?(tests/)?runtests\\.py\\b",
+        "(\\./)?bin/test\\b",
+        "(tox|nox)\\b",
+        "(npm|yarn|pnpm)(\\s+run)?\\s+test\\b",
+        "(npx\\s+)?(jest|vitest|mocha|rspec)\\b",
+        "go\\s+test\\b",
+        "cargo\\s+test\\b",
+        "make\\s+(test|check)\\b",
+        "(\\./)?(gradlew|gradle|mvnw|mvn)\\b.*\\btest\\b"
+      ]
+    },
+    "minimum_tier": "strong",
+    "retry_keeps_minimum": true
+  },
+  "step_up": {
+    "about": "Run signals that raise the tier. Not filled yet (issue #104)."
+  },
+  "step_down": {
+    "about": "When the tier may drop again. Not filled yet (issue #104)."
+  },
+  "no_switch": {
+    "min_calls_between_switches": 2,
+    "max_switch_to_stay_cost_ratio": 3.0,
+    "always_allow_when_cache_cold": true
   }
 }

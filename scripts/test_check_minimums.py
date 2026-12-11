@@ -11,8 +11,8 @@ import check_minimums as cm
 POLICY_BYTES = (pathlib.Path(__file__).resolve().parent.parent / "routing-policy.json").read_bytes()
 POLICY = json.loads(POLICY_BYTES)
 SHA = hashlib.sha256(POLICY_BYTES).hexdigest()
-STRONG = POLICY["tiers"][-1]
-CHEAP = POLICY["tiers"][0]
+STRONG = POLICY["models"]["strong"]["id"]
+CHEAP = POLICY["models"]["cheap"]["id"]
 
 
 def run(cmd, code):
@@ -87,6 +87,11 @@ class Minimums(unittest.TestCase):
 
     def test_both(self):
         self.assertEqual(self.rules(paths=["payments/a.py"], tests=[run("pytest", 1)] * 2), ["M1", "M2"])
+
+
+class Schema(unittest.TestCase):
+    def test_policy_is_schema_2(self):
+        self.assertEqual(POLICY["schema"], 2)
 
 
 class Checking(unittest.TestCase):
