@@ -1,0 +1,29 @@
+{
+ "receipt_source": "plugin",
+ "task_id": null,
+ "config": "smoke",
+ "calls": 3,
+ "switches": 0,
+ "usage_missing": 0,
+ "model_mix": {
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "calls": 2,
+   "input_uncached": 3000,
+   "input_cached": 38000,
+   "output": 1280
+  },
+  "google/gemini-4-hydrogen": {
+   "calls": 1,
+   "input_uncached": 900,
+   "input_cached": 0,
+   "output": 60
+  }
+ },
+ "cost_paid_usd": 0,
+ "cost_ref_usd": 0.006516,
+ "cache_hit_rate": 0.9069212410501193,
+ "cache_hit_rate_note": "all calls counted",
+ "pinned_A_estimate_usd": 0.070335,
+ "pinned_A_estimate_label": "ESTIMATE: same tokens repriced at Gemini 4 Hydrogen; assumes the same calls and cache hits",
+ "decision_ms_total": 0.025709999999989464
+}

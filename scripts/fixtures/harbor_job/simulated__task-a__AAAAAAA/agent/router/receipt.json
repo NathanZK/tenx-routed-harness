@@ -25,5 +25,5 @@
  "cache_hit_rate_note": "all calls counted",
  "pinned_A_estimate_usd": 0.1086375,
  "pinned_A_estimate_label": "ESTIMATE: same tokens repriced at Gemini 4 Hydrogen; assumes the same calls and cache hits",
- "decision_ms_total": 0.1356230000000238
+ "decision_ms_total": 0.11079099999999187
 }

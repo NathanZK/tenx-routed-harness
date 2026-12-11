@@ -106,7 +106,7 @@ def join_trial(trial_dir, config, attempt):
     out = []
     for d in decisions:
         rows = by_key.get((d["run_id"], d["seq"]), [])
-        main = [r for r in rows if r["usage"] is None or r["usage"]["kind"] == "call"]
+        main = [r for r in rows if r["usage"] is None or r["usage"]["kind"] in ("call", "subtask")]
         row = main[-1] if main else None
         extra = [r["usage"] for r in rows if r is not row and r["usage"]]  # compaction requests share the seq of the last call
         rec = {k: v for k, v in d.items() if k != "task_id"}
@@ -115,6 +115,8 @@ def join_trial(trial_dir, config, attempt):
             rec["usage_missing_reason"] = "trial ended" if d["seq"] == last[d["run_id"]] else "no usage record"
         else:
             rec["usage_missing_reason"] = row.get("usage_missing_reason")
+            if row.get("child"):
+                rec["child"] = row["child"]
             if row.get("usage_error"):
                 rec["usage_error"] = row["usage_error"]
         if extra:
@@ -176,7 +178,7 @@ def collect(job_dir, bucket, config, attempt, out_dir):
                 raise SystemExit(f"{trial.name} seq {r.get('seq')}: " + "; ".join(errors[:5]))
         task = records[0]["task_id"]
         text = "\n".join(json.dumps(r) for r in records) + "\n"
-        copies = [(f, f"router/{f.name}") for f in sorted((trial / "agent/router").glob("*")) if f.is_file()] + [(trial / "result.json", "result.json")]
+        copies = [(f, f"router/{f.relative_to(trial / 'agent/router')}") for f in sorted((trial / "agent/router").rglob("*")) if f.is_file()] + [(trial / "result.json", "result.json")]
         for src, _ in copies:
             if KEY.search(src.read_text(errors="replace")):
                 raise SystemExit(f"{src}: matches AIza|sk-or- (an API key); nothing written for this trial")

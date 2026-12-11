@@ -21,7 +21,7 @@ def lines(p):
 def test_two_trials_are_joined_into_bucketed_paths(tmp_path):
     paths = collect_run.collect(JOB, "smoke", "D", 1, tmp_path)
     assert [p.relative_to(tmp_path).as_posix() for p in paths] == [
-        "traces/smoke/D/task-a/1.jsonl", "traces/smoke/D/task-b/1.jsonl"]
+        "traces/smoke/D/task-a/1.jsonl", "traces/smoke/D/task-b/1.jsonl", "traces/smoke/D/task-c/1.jsonl"]
     assert (tmp_path / "runs/smoke/D/task-a/1/router/decisions.jsonl").exists()
     assert (tmp_path / "runs/smoke/D/task-a/1/result.json").exists()
     a = lines(paths[0])
@@ -102,3 +102,12 @@ def test_a_receipt_that_disagrees_with_the_trace_fails(tmp_path):
     r.write_text(json.dumps(data))
     with pytest.raises(SystemExit, match="cost_ref_usd"):
         collect_run.collect(job, "smoke", "D", 1, tmp_path / "out")
+
+
+def test_a_subtask_record_is_linked_to_its_parent_call(tmp_path):
+    c = lines(collect_run.collect(JOB, "smoke", "D", 1, tmp_path)[2])
+    parent, sub = c[0], c[1]
+    assert [parent["level"], sub["level"]] == ["call", "subtask"]
+    assert sub["parent"] == {"run_id": parent["run_id"], "seq": parent["seq"]}
+    assert sub["usage"]["kind"] == "subtask" and sub["child"]["first_request_tokens"] == 900
+    assert collect_run.validate(sub) == []

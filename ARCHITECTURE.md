@@ -90,3 +90,12 @@ Run: `pi -e plugin/index.ts --model router/auto`. Tests, in the Pi image:
 
 Detail: [PI_INTEGRATION.md](PI_INTEGRATION.md), [PROVIDER_RESEARCH.md](PROVIDER_RESEARCH.md),
 [NETWORK_POLICY.md](NETWORK_POLICY.md). The graded two-page design will be `DESIGN.md`.
+
+## Levels of routing: what context each receives and what it costs
+
+| Level | Context the work receives | Cost shape |
+|---|---|---|
+| Between calls | Pi's full history as Pi builds it; the prefix grows each call and its cache stays warm while one model serves it | stay = cached prefix at the read rate; a switch pays the whole prefix uncached (`estimate.ts`) |
+| Sub-task (`plugin/subtask.ts`) | system prompt, tools and the written spec only (base request plus a few hundred tokens); never the history | always a cold cache, so the cheapest moment to pick a tier; no write premium on this pool |
+
+Honest limits: the parent decides whether to call `subtask`, so a task may never use it (report the call rate per configuration; if 0, say so in KNOWN_GAPS). The extra tool changes the request prefix by a constant for the whole run compared with configurations A and B; this is not a mid-run rewrite. The child is a concrete-model process: its own calls are not routed again.

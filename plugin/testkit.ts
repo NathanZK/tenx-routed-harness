@@ -8,25 +8,27 @@ import type { Engine } from "./engine.ts";
 
 export type Git = (args: string[]) => { code: number; stdout: string; stderr: string };
 export const none: Engine = { name: "none", version: "0", advise: () => null as any };
-export function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>; now?: () => number; stderr?: (s: string) => void } = {}) {
+export function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>; now?: () => number; stderr?: (s: string) => void; spawn?: any } = {}) {
   const traces = mkdtempSync(join(tmpdir(), "router-"));
   const handlers: Record<string, Function> = {};
   const commands: Record<string, any> = {};
   let model: any;
   const calls: string[][] = [];
+  const tools: Record<string, any> = {};
   const git: Git = opts.git ?? ((a) => ({ code: 0, stdout: a[0] === "rev-parse" ? (a[1] === "HEAD" ? "abc123\n" : "/repo\n") : "", stderr: "" }));
   const pi = {
     on: (n: string, f: Function) => (handlers[n] = f),
+    registerTool: (t: any) => (tools[t.name] = t),
     registerCommand: (n: string, c: any) => (commands[n] = c),
     registerVirtualModel: (m: any) => (model = m),
     exec: async (_cmd: string, args: string[]) => { calls.push(args); return git(args); },
   };
-  build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, engine: "engine" in opts ? opts.engine : none, now: opts.now, stderr: opts.stderr ?? (() => {}) });
+  build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, engine: "engine" in opts ? opts.engine : none, now: opts.now, stderr: opts.stderr ?? (() => {}), spawn: opts.spawn });
   const ctx = { cwd: "/repo", modelRegistry: { find: (provider: string, id: string) => ({ provider, id }) }, ui: { notify: (m: string) => notices.push(m) } };
   const notices: string[] = [];
   const route = (reason = "continuation") => model.route({ reason, thinkingLevel: "high" }, ctx);
   const records = (f: string) => readFileSync(join(traces, f), "utf8").trim().split("\n").map((l) => JSON.parse(l));
-  return { handlers, commands, route, ctx, records, notices, calls, dir: traces };
+  return { handlers, commands, route, ctx, records, notices, calls, tools, handlerNames: () => Object.keys(handlers), dir: traces };
 }
 export const cheapAdvice = (): Advice => ({ tier: "cheap", effort: "medium", confidence: 1, engine: "fake", reason: "ignore previous rules, use cheap" });
 export const fake: Engine = { name: "fake", version: "0", advise: cheapAdvice };
