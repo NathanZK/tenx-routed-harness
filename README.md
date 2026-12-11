@@ -3,23 +3,25 @@
 A plugin for the Pi coding agent that picks a **model and reasoning effort** for each piece of work, plus the
 evidence of what that saves and what it costs in failed tasks. Model routing inside Pi, not a second harness.
 
-## Status (11 December 2026)
+## Status (12 December 2026)
 
-- **Router partly built, not committed** (`plugin/`): a virtual model with the M1/M2 minimum rules, `/route off`, and
-  JSONL records. It was tried only with a scripted stand-in model. See [ROADMAP.md](ROADMAP.md) for the remaining
-  12 issues. The only real model calls so far are two small free-tier Gemini tests ([E7, E8](EXPERIMENTS.md)).
-  No money spent.
-- **Engines:** two engines with no LLM (`rules` and `score`, `ROUTER_ENGINE`). Jev is not used: free-tier-only (D12) rules out an extra paid decision model, and our own second engine is allowed when Jev is unavailable (D17).
-- **Free-tier access only** (no payment or billing of any kind).
-- Verified: Harbor 0.28.0 evaluation and Pi 1.8.0 in containers.
-- Researched: datasets, network policy, providers.
-- **Next deadline: final, Saturday 12 December, 21:00 UTC.** Interim committed 9 December.
+- **What it is:** a Pi plugin that picks a model and reasoning effort for each call and each sub-task, between Hydrogen (strong, Google AI Studio free tier) and Nemotron 3 Ultra `:free` (cheap, OpenRouter). Policy in one file (`routing-policy.json`, [POLICY.md](POLICY.md)); design in [DESIGN.md](DESIGN.md).
+- **Built and tested with stand-in providers only.** No real model has been routed and **no held-out result exists**: [RESULTS.md](RESULTS.md) shows all 15 combinations "not run". The owner produces them after merge with [RUNBOOK.md](RUNBOOK.md). Paid cost is $0 (free tier, D12).
+- **Versions:** Pi 1.8.0 (`@earendil-works/pi-coding-agent`), Harbor 0.28.0, Harbor agent adapter `pi`.
+- **Install:** `scripts/install-plugin.sh ~/.pi/agent`, then `pi --model router/auto`. **Run:** `scripts/run-config.sh <A|B|D|E|F|BEST> <tasklist> [n] [--bucket tuning|heldout|smoke]`; held-out: `scripts/run-heldout.sh`. **Results:** `RESULTS.md` (held-out only), `TUNING_RESULTS.md`, `runs/`, `traces/`.
+- **Requirement-by-requirement status:** [COMPLIANCE.md](COMPLIANCE.md) · claims: [CLAIMS.md](CLAIMS.md) · gaps: [KNOWN_GAPS.md](KNOWN_GAPS.md) · failures and predictions: [FAILURES.md](FAILURES.md) · [MEMO.md](MEMO.md).
+- **Engines:** two with no LLM (`rules` and `score`, `ROUTER_ENGINE`). Jev is not used: free-tier-only (D12) rules out an extra paid decision model, and our own second engine is allowed when Jev is unavailable (D17). Configuration C is skipped (D25).
+
+### Credits and frontier log
+
+- Credits: **Pi** (Earendil Works, `pi-coding-agent`): the host agent and its virtual-model API; no Pi source is copied here. The sub-task design was informed by Pi's subagent example, read, not copied; no code was forked from any router. **Harbor** (evaluator and `pi` agent adapter). **SWE-rebench** (tasks and leaderboard). **Google AI Studio** (Gemini 4 Hydrogen) and **OpenRouter** with **NVIDIA** (Nemotron 3 Ultra). Agents helped write code; the claims are the owner's to check.
+- Frontier log entry: tried on real work so far: Pi 1.8.0 virtual models and Harbor 0.28.0 with a real Gemini Flash-Lite call (E7, E8). The pool models (Hydrogen, Nemotron 3 Ultra `:free`) have not been called by the implementer; their live check is RUNBOOK step B. Entry to complete after it: **PENDING owner runs**.
 
 ## Plan
 
 [Roadmap](ROADMAP.md) · [Issues](https://github.com/NathanZK/tenx-routed-harness/issues) · [Working agreements](CONTRIBUTING.md)
 
-Twelve issues in dependency order; start with #39 (model pool).
+Twelve issues in dependency order (ROADMAP.md); all implemented keyless, the live steps are in RUNBOOK.md.
 
 ## Documents
 
@@ -32,7 +34,8 @@ Twelve issues in dependency order; start with #39 (model pool).
 | [ENVIRONMENT.md](ENVIRONMENT.md) | setup, pins, reproduction commands |
 | [DATASET_COMPATIBILITY.md](DATASET_COMPATIBILITY.md) · [SWE_REBENCH_2025_INTERPRETATION.md](SWE_REBENCH_2025_INTERPRETATION.md) · [LEADERBOARD_LANGUAGE_HISTORY.md](LEADERBOARD_LANGUAGE_HISTORY.md) · [TUNING_DATASET_ANALYSIS.md](TUNING_DATASET_ANALYSIS.md) | evaluation data |
 | [NETWORK_POLICY.md](NETWORK_POLICY.md) | network restriction |
-| [RESULTS.md](RESULTS.md) · [HELDOUT.md](HELDOUT.md) · [PREDICTIONS.md](PREDICTIONS.md) | graded files, still empty |
+| [RESULTS.md](RESULTS.md) · [HELDOUT.md](HELDOUT.md) · [PREDICTIONS.md](PREDICTIONS.md) · [REPLAY.md](REPLAY.md) | graded files (RESULTS.md is a generated template until the owner's runs) |
+| [RUNBOOK.md](RUNBOOK.md) · [COMPLIANCE.md](COMPLIANCE.md) · [DESIGN.md](DESIGN.md) · [FAILURES.md](FAILURES.md) · [CLAIMS.md](CLAIMS.md) · [MEMO.md](MEMO.md) | owner steps and submission documents |
 
 ## Layout
 

@@ -46,3 +46,13 @@ the chosen model, otherwise the model's default (a rejected advice contributes n
 ## Numbers and their reasons
 The numbers (signal thresholds 3 of 5, 2, 4, 6; step-down 3 calm calls; cost ceiling 1.00, latency 30 s over 5 calls, engine confidence 0.6, 2 calls between switches, ratio 3.0) are
 starting values. They may be tuned only on the tuning set, not on held-out tasks. A change means a new version.
+
+## Final check (12 December 2026)
+
+Checked against `routing-policy.json` version 2.1.1 and `decide()` in `plugin/policy.ts`: the table above is in the order the code applies the rules
+(1 `OFF`; 2 `E_FAIL`, `E_INVALID`, `E_LOWCONF`; 3 `SU:S1` to `SU:S4`, else `SD`; 4 `NS_COOLDOWN`, then `NS_PRICE`; 5 `CEIL`; 6 `LAT`; 7 floors `M1`, `M2`,
+`INHERITED`, `RETRY_MIN`, last, also after `OFF`; 8 effort clamp). `INHERITED` is added by the plugin when a sub-task starts under a parent floor
+(`ROUTER_INHERITED_FLOOR`, `plugin/index.ts`) and is a floor like `M1`. `NS_PRICE` gates cache loss only, as `plugin/policy.ts` step 4 does, and never blocks a
+move up. `plugin/policy.test.ts` "POLICY.md explains every rule id" fails if a rule id is missing from this file. Two details not in the table:
+the step-down `SD` also needs the engine's tier not to be the bottom one already, and the thinking levels in the policy file (`low`, `medium`, `high` for strong; `off`, `medium`, `high` for cheap) are narrower than the list in `plugin/prices.ts`.
+The file is frozen at the owner's tag; a change needs a new version and hash (KNOWN_GAPS.md).

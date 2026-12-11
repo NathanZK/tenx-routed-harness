@@ -104,46 +104,38 @@ or assistant deciding had not seen the pool.
 | Tuning on Python tasks (D5) | The verified pre-July pool is Python only | The plan also cited the July language mix | |
 | Network settings (D10) | Equal rules for all configurations | Drawn from July test scripts and one July task | The particular allow and block list |
 
-## Router as built (9 December 2026)
+## Router as built (reconciled 12 December 2026)
 
-Run only against a scripted stand-in with no network. **No real model has been routed.**
+Built and unit-tested with stand-ins: engine seam and two engines (R2), switch pricing (R3), sub-tasks (R4), step-up and step-down (R6),
+receipt and `/route` (R7), records v2 (R8). **No real model has been routed**: every live behaviour is an owner step (RUNBOOK.md).
+Removed from this list as fixed: the missing parts above; the M1 same-command-commit miss (policy 2.0.0); the duplicate policy key
+accepted silently (loader rejects it, `plugin/policy.test.ts`); resumed sessions losing the router's own evidence (state restore);
+missing `router.log`, failed requests shown as zeros, empty checker input (#105).
 
-- Not built: engine seam and second engine (R2), switch pricing (R3), sub-tasks (R4), R5, step-down (R6), receipt
-  (R7). The frozen policy has no cost ceiling or other fields for these.
-- Not tried: real providers (a switch between vendors may behave differently from the stand-in), automatic
-  compaction, a context-overflow retry, Harbor, the effort level (every request uses Pi's `off` for a virtual model).
-- No fallback: if the chosen model keeps failing, the router asks for the same model again.
-- The plugin writes its records but no log of its own, and keeping Pi's standard error is not set up
-  (`PREDICTIONS.md`, instrumentation 5). The checker does not compare records with Pi's session log.
-- `PREDICTIONS.md` (instrumentation section) and `DECISIONS.md` D13 still say "not built". Left unchanged on the
-  owner's instruction not to modify predictions or the policy.
+Still open:
 
-### Confirmed defects (review of 9 December, stand-in models, not yet fixed)
+- **Not tried:** real providers (a switch between vendors may behave differently from the stand-in), automatic compaction on a real
+  provider, a context-overflow retry, a real Harbor run with real keys, the effort level on a virtual model (Pi's `off` is used).
+- **M1 misses an edit** when the edited file is git-ignored, the directory is not a git repository (recorded as `git_error`), the file was already
+  dirty at session start and the shell changes it, or tool calls were made after the last `route()` of a process that died.
+- **M2 and S2 do not fire** for failing tests that are piped (`| tail`), time out, or are started by `bash -c`, `sudo`, `env` or `docker`; a passing
+  `pytest --version` or `--collect-only` ends a failure streak. Task text can steer an agent into these; the brief forbids that for a floor, so this is a disclosed gap.
+- **No cross-provider fallback:** if the chosen model keeps failing the router asks for the same tier again (retry keeps its floor).
+- **Checker:** `scripts/check_minimums.py` still passes a deleted record, omitted evidence, and a call without a minimum that did not go to the default; it does not compare records with Pi's session log.
+- **Usage fixtures** in `plugin/fixtures/usage/` are SIMULATED; the real shapes need one live capture (RUNBOOK B4). The compaction label rests on `session_before_compact`, untested against real Pi. When a provider reports no cached count, Pi's `cacheRead` is 0 and only `provider_raw` shows what was said.
+- `PREDICTIONS.md` (instrumentation section) and D13 still say "not built"; unchanged on the owner's instruction not to modify predictions.
 
-M1 misses an edit, and the call can go below the minimum, when:
+## Evaluation scope and results (12 December 2026)
 
-- the shell edits a file and commits it in the same command;
-- the edited file is ignored by git;
-- the directory is not a git repository (recorded as `git_error`, routing continues);
-- the file was already dirty at session start and is changed by the shell;
-- the session is resumed (`--continue`) or replaced (`new_session`): history starts empty.
-
-M2 does not fire for failing tests that are piped (`| tail`), time out, or are started by `bash -c`, `sudo`,
-`env` or `docker`. A passing `pytest --version` or `--collect-only` ends a failure streak. The first two are what
-D13 says; task text can steer an agent into any of these, which the brief forbids for a floor.
-
-Records and checking:
-
-- A duplicate key in the policy file is accepted and the later value wins, silently; `ignored_keys` is always
-  empty.
-- Fixed in #105 (tested with simulated payloads only, no live run yet): a compaction request now has a usage row
-  (`kind: "compaction"`); a failed request has `usage: null` and `usage_error`; `router.log` exists; `run_id` carries
-  pid and start time so `seq` cannot repeat; the checker rejects an empty file. When a provider reports no cached
-  count, Pi's `cacheRead` is 0: only `provider_raw` shows what was actually said.
-- The provider usage fixtures in `plugin/fixtures/usage/` are SIMULATED. The real shapes still need one live capture
-  (owner's runbook); the compaction label rests on `session_before_compact`, untested against real Pi.
-- The checker still passes a deleted record, omitted evidence, and a call without a minimum that did
-  not go to the run's default.
+- **No result exists.** RESULTS.md is the generated template with 15 combinations "not run" until the owner runs them (RUNBOOK E). Nothing is estimated for a missing run.
+- **Reduced run counts.** Held-out is five official tasks times A, B, BEST = 15 runs, one attempt each, not 20 tasks. With n = 5, no pass-rate claim is possible; the smallest detectable drop is near the whole range. Tuning runs are limited by the free quota (OpenRouter 50 requests per day) and may be below the brief's A x3 and best x3; the actual counts will be listed in TUNING_RESULTS.md.
+- **Pool changed after the predictions.** PREDICTIONS.md assumes Hydrogen plus Cloudflare GLM (D7); the pool is Hydrogen plus Nemotron 3 Ultra `:free` (D15). Predictions are frozen and not edited; FAILURES.md discloses it.
+- **Configurations not run:** C (needs a Jev account, D25); D and E are compared on tuning only; F is a tuning-only comparison, not held-out. Held-out tasks are mostly not Python while tuning is Python only.
+- **Task addressing for held-out (`-t swe-rebench/<id>`, D24) and the injection export layout (D27) are unverified** offline.
+- **A and B have no router trace**, so their latency, switches and cache figures come from Harbor's token totals (`scripts/analyze.py` assumes `n_input_tokens` includes cache tokens: an assumption).
+- **Cache assumptions:** a 300 s ttl and 4,096-token minimum for both models; Nemotron `:free` cached-token reporting is unknown (D19). Hydrogen's free-tier limits are visible only in the signed-in dashboard. The cache lifetime and write premium (1.25x from 12 January 2027) are documented, not measured.
+- **Replay** (REPLAY.md) ran on SIMULATED traces only; the graded replay on real traces is an owner step.
+- **`--model ...:free` parsing** by Pi (a trailing `:free` read as a thinking suffix) is untested until RUNBOOK B2.
 
 ## Sub-task routing (#107)
 

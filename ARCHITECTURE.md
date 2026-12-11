@@ -5,7 +5,7 @@ Status labels: **Implemented** · **Verified** (run here) · **Documented** (rea
 
 ## Current
 
-**Router code exists but is uncommitted** (`plugin/`, see "Decision record" below; stand-in models only). The verified part is the evaluation platform.
+**Router plugin built and committed** (`plugin/`, see "Decision record" below; tested with stand-in providers only, no real model routed). The verified part is the evaluation platform.
 
 | Part | Status |
 |---|---|
@@ -17,7 +17,7 @@ Status labels: **Implemented** · **Verified** (run here) · **Documented** (rea
 | Router plugin installed by `scripts/install-plugin.sh`, loaded in Harbor, policy switches the model at the next call | Verified with stand-in providers (E11); real providers not run |
 | Compaction event in Pi 1.8.0 | Verified with a stand-in (E12) |
 
-## Intended (Proposed)
+## Design and status
 
 ```mermaid
 flowchart LR
@@ -35,15 +35,15 @@ flowchart LR
 
 | Component | Responsibility | Status |
 |---|---|---|
-| Plugin | register the virtual model, `/route`, off switch, receipt | Virtual model, `/route` and off switch built in `plugin/`, tried with stand-in models only; receipt not built |
-| Routing engines | advise model, effort, confidence. Engine 1 `rules` and engine 2 `score`, both no LLM, behind one `Engine` interface (`plugin/engine.ts`, `plugin/engines/`); `ROUTER_ENGINE=rules\|score`, default `rules`, unknown name stops Pi | Implemented (#103); signals from #104, estimates from #54 still zero (`features_partial`) |
-| Policy | the only place that decides; enforces floors **after** the engine (`plugin/policy.ts`, `POLICY.md`) | Implemented (#46); step-up/down and the price gate wait on #104 and #54 |
-| Switch pricing | stay against switch before any change | Proposed |
-| Cache tracker | warmth per model from time since last call and compaction | Proposed; provider lifetimes Documented |
-| Context | leave Pi's context alone except sub-task specs | Proposed; Pi drops other models' thinking (Documented) |
-| Execution models | at least two, two providers, 3× price gap | Proposed: D15 (Hydrogen + Nemotron 3 Ultra `:free`), live check in #39 |
+| Plugin | register the virtual model, `/route`, off switch, receipt | Implemented (#106): virtual model, `/route`, off switch, receipt; stand-ins only |
+| Routing engines | advise model, effort, confidence. Engine 1 `rules` and engine 2 `score`, both no LLM, behind one `Engine` interface (`plugin/engine.ts`, `plugin/engines/`); `ROUTER_ENGINE=rules\|score`, default `rules`, unknown name stops Pi | Implemented (#103); fed by signals (#104) and estimates (#54) |
+| Policy | the only place that decides; enforces floors **after** the engine (`plugin/policy.ts`, `POLICY.md`) | Implemented (#46, #104, #54), version 2.1.1 |
+| Switch pricing | stay against switch before any change | Implemented (#54, D19); real usage unverified |
+| Cache tracker | warmth per model from time since last call and compaction | Implemented (`plugin/cache.ts`); provider lifetimes Documented, not measured |
+| Context | leave Pi's context alone except sub-task specs | Implemented (`plugin/subtask.ts`, #107; fake spawner); Pi drops other models' thinking (Documented) |
+| Execution models | at least two, two providers, 3× price gap | D15 (Hydrogen + Nemotron 3 Ultra `:free`) pinned in `plugin/prices.ts`; live check pending (RUNBOOK B) |
 | Providers | Pi built-ins, configuration only | Documented |
-| Evaluation | Harbor runs A–F; outputs in `runs/`, records in `traces/` | Proposed; Harbor part Verified |
+| Evaluation | Harbor runs A–F; outputs in `runs/`, records in `traces/` | Scripts and analysis implemented (#108, #109); no live run yet (RUNBOOK C to E) |
 
 ## Decision record v2 (written by `plugin/`; seen with simulated stand-ins only)
 
