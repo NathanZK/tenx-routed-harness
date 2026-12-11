@@ -17,7 +17,7 @@ export type Policy = {
   no_switch: { min_calls_between_switches: number; max_switch_to_stay_cost_ratio: number; always_allow_when_cache_cold: boolean };
 };
 /** Every id that can appear in rules_fired. POLICY.md must explain each (a test checks). */
-export const RULE_IDS = ["OFF", "E_LOWCONF", "E_INVALID", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "RETRY_MIN"];
+export const RULE_IDS = ["OFF", "E_LOWCONF", "E_INVALID", "E_FAIL", "NS_COOLDOWN", "NS_PRICE", "CEIL", "LAT", "M1", "M2", "RETRY_MIN"];
 
 export type Advice = { tier: string; effort: string; confidence: number; engine: string; reason: string };
 export type Decision = {
@@ -29,6 +29,7 @@ export type Decision = {
 export type Input = {
   pinned: boolean;
   advice: Advice | null;
+  engine_failed?: boolean;              // the engine threw or was too slow: use the default tier
   reason: string;                       // user | continuation | retry | direct
   floor_rules: string[];                // M1 / M2, from rules.requiredRules
   retry_had_minimum: boolean;           // this is a retry of a call that had a minimum
@@ -130,7 +131,8 @@ export function decide(policy: Policy, input: Input): Decision {
   // 2. the engine's advice, if usable
   const a = input.advice;
   let tier = policy.default_tier;
-  if (a) {
+  if (input.engine_failed) fired.push("E_FAIL");
+  else if (a) {
     const m = policy.models[a.tier];
     if (!m || !m.efforts.includes(a.effort) || !(a.confidence >= 0 && a.confidence <= 1)) fired.push("E_INVALID");
     else if (a.confidence < policy.engine.min_confidence) fired.push("E_LOWCONF");

@@ -22,6 +22,7 @@ report cost "as if paid".
 |---|---|---|
 | `OFF` | Routing is off: use strong, ignore everything else. | A safe switch for the person running it. |
 | `E_LOWCONF` | The engine is less than 60% sure: use the default tier instead. | A shaky guess should not move us. |
+| `E_FAIL` | The engine crashed or took over 50 ms: use the default tier. | A broken engine must not stop or steer the run. |
 | `E_INVALID` | The engine named a model or level that is not allowed: use the default tier. | The engine cannot pick a model outside the list. |
 | step-up / step-down | Run signals can raise or lower the tier (`step_up`, `step_down`). Not filled in yet. | Trouble in the run is a reason to use the stronger model; calm is a reason to go back. |
 | `NS_COOLDOWN` | Do not change model within 2 calls of the last change. | Stops flip-flopping. |

@@ -9,6 +9,7 @@ evidence of what that saves and what it costs in failed tasks. Model routing ins
   JSONL records. It was tried only with a scripted stand-in model. See [ROADMAP.md](ROADMAP.md) for the remaining
   12 issues. The only real model calls so far are two small free-tier Gemini tests ([E7, E8](EXPERIMENTS.md)).
   No money spent.
+- **Engines:** two engines with no LLM (`rules` and `score`, `ROUTER_ENGINE`). Jev is not used: free-tier-only (D12) rules out an extra paid decision model, and our own second engine is allowed when Jev is unavailable (D17).
 - **Free-tier access only** (no payment or billing of any kind).
 - Verified: Harbor 0.28.0 evaluation and Pi 1.8.0 in containers.
 - Researched: datasets, network policy, providers.
