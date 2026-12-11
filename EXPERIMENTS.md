@@ -31,6 +31,6 @@ E11 table (stand-in providers: stubA = cheap tier, stubB = strong tier; the stub
 
 Not a git repository in the task, so every record has `git_error` and diff evidence is absent; test-run signals come from bash exit codes. Plugin tree mounted from `scripts/install-plugin.sh` output.
 
-## Planned (not run)
+## Planned (not run): owner's live checks, RUNBOOK.md step B and C
 
-Real-provider mid-run switch (Google <-> OpenRouter) with cross-format replay and cache effects, and usage against provider dashboards: owner's runbook (#41 live part, #54).
+Record each as a new row (E13 onward) when run; none has been run. Hydrogen and Nemotron `:free` smoke and `:free` parse (B1, B2) · routed smoke with a decision record and receipt (B3) · real usage shapes (B4) · Gemini and OpenRouter switch with tool-call replay and thought signatures (B5) · cached tokens on Hydrogen twice within 300 s and on Nemotron `:free` (B6, B7) · `-t swe-rebench/<id>` addressing and pilots (C). Usage against provider dashboards. Results that change an assumption in `plugin/prices.ts` go in a new PR before the freeze tag.
