@@ -10,7 +10,8 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { decide, loadPolicy, type Advice } from "./policy.ts";
+import { features, getEngine, type Engine } from "./engine.ts";
+import { decide, loadPolicy } from "./policy.ts";
 import { requiredRules, type Edit, type TestRun } from "./rules.ts";
 
 const POLICY_FILE = new URL("../routing-policy.json", import.meta.url);
@@ -20,10 +21,10 @@ export default function (pi: any) {
 }
 
 /** The plugin proper. `opts` exists for tests: a fake environment, clock and engine. */
-export function build(pi: any, opts: { env?: Record<string, string | undefined>; now?: () => number; advise?: () => Advice | null } = {}) {
+export function build(pi: any, opts: { env?: Record<string, string | undefined>; now?: () => number; engine?: Engine } = {}) {
   const env = opts.env ?? process.env;
   const now = opts.now ?? Date.now;
-  const advise = opts.advise ?? (() => null);
+  const engine = opts.engine ?? getEngine(env.ROUTER_ENGINE); // an unknown name throws: Pi stops at load
   const traces = env.ROUTER_TRACE_DIR || join(homedir(), ".pi", "router-traces");
   const run_id = env.ROUTER_RUN_ID || new Date().toISOString();
   const task_id = env.ROUTER_TASK_ID || "unspecified";
@@ -39,7 +40,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     throw error; // no policy, no router: never route without the minimum rules
   }
   const { policy, sha256 } = loaded;
-  write("policy.jsonl", { loaded: true, policy_sha256: sha256, policy_version: policy.version, ignored_keys: [], policy });
+  write("policy.jsonl", { loaded: true, policy_sha256: sha256, policy_version: policy.version, engine: engine.name, engine_version: engine.version, ignored_keys: [], policy });
 
   let edits: Edit[] = [];
   let testRuns: TestRun[] = [];
@@ -152,13 +153,24 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         }
       }
       const rules = requiredRules(edits, testRuns, policy.floors);
-      const advice = advise();
+      const { features: f, partial } = features({ call_index: seq + 1, reason: request.reason, test_runs: testRuns,
+        floors: policy.floors, current_tier: prevTier, tiers: policy.tier_order });
+      let advice = null, engine_error: string | null = null;
+      const t0 = performance.now();
+      try {
+        advice = engine.advise(f);
+        if (performance.now() - t0 > 50) throw new Error("engine took over 50 ms");
+      } catch (error) {
+        advice = null;
+        engine_error = String(error);
+      }
+      const engine_ms = performance.now() - t0;
       const median = (t: string) => {
         const w = (latencies[t] ?? []).slice(-policy.latency_target.window_calls);
         return w.length < policy.latency_target.window_calls ? null : [...w].sort((x, y) => x - y)[Math.floor(w.length / 2)];
       };
       const decision = decide(policy, {
-        pinned, advice, reason: request.reason, floor_rules: rules, retry_had_minimum: lastHadMinimum,
+        pinned, advice, engine_failed: engine_error !== null, reason: request.reason, floor_rules: rules, retry_had_minimum: lastHadMinimum,
         prev_tier: prevTier, calls_on_tier: prevTier ? callsOnTier : null,
         cache_warm: false, switch_estimate: null, stay_estimate: null, spent_usd: null, next_call_usd: null, // #54
         latency_median_s: Object.fromEntries(policy.tier_order.map((t) => [t, median(t)])),
@@ -191,7 +203,12 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
         tier: decision.tier,
         effort: decision.effort,
         effort_clamped: decision.effort_clamped,
-        engine: advice?.engine ?? null,
+        engine: engine.name,
+        engine_version: engine.version,
+        engine_ms,
+        engine_error,
+        features: f,
+        features_partial: partial,
         advice,
         rules_fired: decision.rules_fired,
         deciding_rule: decision.deciding_rule,

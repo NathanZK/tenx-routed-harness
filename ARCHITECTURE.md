@@ -34,7 +34,7 @@ flowchart LR
 | Component | Responsibility | Status |
 |---|---|---|
 | Plugin | register the virtual model, `/route`, off switch, receipt | Virtual model, `/route` and off switch built in `plugin/`, tried with stand-in models only; receipt not built |
-| Routing engines | advise model, effort, confidence. Engine 1 no LLM; engine 2 swappable | Proposed |
+| Routing engines | advise model, effort, confidence. Engine 1 `rules` and engine 2 `score`, both no LLM, behind one `Engine` interface (`plugin/engine.ts`, `plugin/engines/`); `ROUTER_ENGINE=rules\|score`, default `rules`, unknown name stops Pi | Implemented (#103); signals from #104, estimates from #54 still zero (`features_partial`) |
 | Policy | the only place that decides; enforces floors **after** the engine (`plugin/policy.ts`, `POLICY.md`) | Implemented (#46); step-up/down and the price gate wait on #104 and #54 |
 | Switch pricing | stay against switch before any change | Proposed |
 | Cache tracker | warmth per model from time since last call and compaction | Proposed; provider lifetimes Documented |

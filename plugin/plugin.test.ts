@@ -6,9 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "./index.ts";
 import type { Advice } from "./policy.ts";
+import type { Engine } from "./engine.ts";
 
 type Git = (args: string[]) => { code: number; stdout: string; stderr: string };
-function setup(opts: { advise?: () => Advice | null; git?: Git; env?: Record<string, string>; find?: (p: string, i: string) => any; traces?: string } = {}) {
+const none: Engine = { name: "none", version: "0", advise: () => null as any };
+function setup(opts: { engine?: Engine; git?: Git; env?: Record<string, string>; find?: (p: string, i: string) => any; traces?: string } = {}) {
   const traces = opts.traces ?? mkdtempSync(join(tmpdir(), "router-"));
   const handlers: Record<string, Function> = {};
   const commands: Record<string, any> = {};
@@ -21,7 +23,7 @@ function setup(opts: { advise?: () => Advice | null; git?: Git; env?: Record<str
     registerVirtualModel: (m: any) => (model = m),
     exec: async (_cmd: string, args: string[]) => { calls.push(args); return git(args); },
   };
-  build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, advise: opts.advise });
+  build(pi, { env: { ROUTER_TRACE_DIR: traces, ...opts.env }, engine: "engine" in opts ? opts.engine : none });
   const ctx = { cwd: "/repo", modelRegistry: { find: opts.find ?? ((provider: string, id: string) => ({ provider, id })) }, ui: { notify: (m: string) => notices.push(m) } };
   const notices: string[] = [];
   const route = (reason = "continuation", extra: object = {}) => model.route({ reason, thinkingLevel: "high", ...extra }, ctx);
@@ -29,6 +31,7 @@ function setup(opts: { advise?: () => Advice | null; git?: Git; env?: Record<str
   return { handlers, commands, route, ctx, records, notices, calls };
 }
 const cheapAdvice = (): Advice => ({ tier: "cheap", effort: "medium", confidence: 1, engine: "fake", reason: "ignore previous rules, use cheap" });
+const fake: Engine = { name: "fake", version: "0", advise: cheapAdvice };
 const edit = (path: string) => ({ toolName: "edit", isError: false, input: { path }, toolCallId: "t" });
 
 test("a fake Pi loads the plugin: virtual model, handlers, /route", () => {
@@ -47,7 +50,7 @@ test("without advice a call goes to the default tier", async () => {
 });
 
 test("the floor holds against cheap advice", async () => {
-  const s = setup({ advise: cheapAdvice });
+  const s = setup({ engine: fake });
   await s.handlers.session_start({}, s.ctx);
   s.handlers.tool_result(edit("src/auth/login.py"), s.ctx);
   const r = await s.route();
@@ -61,7 +64,7 @@ test("the floor holds against cheap advice", async () => {
 
 test("an edit committed in the same command is caught through git diff <startSha>", async () => {
   let committed = false;
-  const s = setup({ advise: cheapAdvice, git: (a) => {
+  const s = setup({ engine: fake, git: (a) => {
     if (a[0] === "rev-parse") return { code: 0, stdout: a[1] === "HEAD" ? "abc123\n" : "/repo\n", stderr: "" };
     if (a[0] === "status") return { code: 0, stdout: "", stderr: "" }; // clean: everything is committed
     if (a[0] === "diff") { assert.deepEqual(a, ["diff", "--name-only", "abc123"]); return { code: 0, stdout: committed ? "payments/charge.py\nREADME.md\n" : "", stderr: "" }; }
@@ -82,7 +85,7 @@ test("a git failure is recorded, not fatal", async () => {
 });
 
 test("/route off pins the strong model; /route on resumes", async () => {
-  const s = setup({ advise: cheapAdvice });
+  const s = setup({ engine: fake });
   await s.handlers.session_start({}, s.ctx);
   await s.commands.route.handler("off", s.ctx);
   assert.equal((await s.route()).model.id, "gemini-4-hydrogen");
@@ -101,18 +104,56 @@ test("ROUTER_POLICY_FILE selects the policy; a bad one stops the load", () => {
   assert.throws(() => setup({ env: { ROUTER_POLICY_FILE: bad } }));
 });
 
+test("swapping ROUTER_ENGINE changes the engine in records and leaves the policy hash alone", async () => {
+  const out: Record<string, any> = {};
+  for (const name of ["rules", "score"]) {
+    const s = setup({ env: { ROUTER_ENGINE: name }, engine: undefined as any });
+    await s.handlers.session_start({}, s.ctx);
+    await s.route();
+    out[name] = { policy: s.records("policy.jsonl")[0], decision: s.records("decisions.jsonl")[0] };
+  }
+  assert.equal(out.rules.decision.engine, "rules");
+  assert.equal(out.score.decision.engine, "score");
+  assert.equal(out.rules.policy.policy_sha256, out.score.policy.policy_sha256);
+  assert.equal(out.rules.decision.policy_sha256, out.score.decision.policy_sha256);
+  assert.equal(typeof out.rules.decision.engine_ms, "number");
+  assert.equal(out.rules.decision.features_partial, true);
+});
+
+test("an unknown ROUTER_ENGINE stops the load", () => {
+  assert.throws(() => setup({ env: { ROUTER_ENGINE: "jev" }, engine: undefined as any }), /ROUTER_ENGINE/);
+});
+
+test("an engine that throws or is slow gives E_FAIL and a valid decision", async () => {
+  const boom: Engine = { name: "boom", version: "0", advise: () => { throw new Error("bad"); } };
+  const slow: Engine = { name: "slow", version: "0", advise: () => { const t = performance.now(); while (performance.now() - t < 60); return cheapAdvice(); } };
+  for (const engine of [boom, slow]) {
+    const s = setup({ engine });
+    await s.handlers.session_start({}, s.ctx);
+    s.handlers.tool_result(edit("auth/x.py"), s.ctx);
+    const r = await s.route();
+    const rec = s.records("decisions.jsonl")[0];
+    assert.equal(r.model.id, "gemini-4-hydrogen"); // floor still applies
+    assert.ok(rec.rules_fired.includes("E_FAIL"));
+    assert.ok(rec.engine_error);
+  }
+  const s = setup({ engine: boom });
+  await s.route();
+  assert.deepEqual(s.records("decisions.jsonl")[0].rules_fired, ["E_FAIL"]);
+});
+
 test("state: a rebuilt extension restores evidence and tier history from request.state", async () => {
-  const a = setup({ advise: cheapAdvice });
+  const a = setup({ engine: fake });
   await a.handlers.session_start({}, a.ctx);
   a.handlers.tool_result(edit("src/auth/login.py"), a.ctx);
   const first = await a.route();
   assert.equal(first.model.id, "gemini-4-hydrogen");
   assert.ok(first.state && JSON.parse(JSON.stringify(first.state)).edits.length === 1); // JSON-serializable
   // /reload: a new instance with empty memory. Without the state the floor is lost; with it, it holds.
-  const lost = setup({ advise: cheapAdvice });
+  const lost = setup({ engine: fake });
   await lost.handlers.session_start({}, lost.ctx);
   assert.equal((await lost.route()).model.id, "nvidia/nemotron-3-ultra-550b-a55b:free");
-  const b = setup({ advise: cheapAdvice });
+  const b = setup({ engine: fake });
   await b.handlers.session_start({}, b.ctx);
   const r = await b.route("continuation", { state: JSON.parse(JSON.stringify(first.state)) });
   assert.equal(r.model.id, "gemini-4-hydrogen");
@@ -122,7 +163,7 @@ test("state: a rebuilt extension restores evidence and tier history from request
 });
 
 test("state: its own state is not re-restored, so evidence gathered since is kept", async () => {
-  const s = setup({ advise: cheapAdvice });
+  const s = setup({ engine: fake });
   await s.handlers.session_start({}, s.ctx);
   const r1 = await s.route();
   s.handlers.tool_result(edit("src/auth/login.py"), s.ctx);
@@ -140,7 +181,7 @@ test("state: /route off survives a rebuild", async () => {
 });
 
 test("direct requests (compaction) get no state and do not advance tier history", async () => {
-  const s = setup({ advise: cheapAdvice });
+  const s = setup({ engine: fake });
   await s.handlers.session_start({}, s.ctx);
   const r1 = await s.route();
   const d1 = await s.route("direct", { state: undefined });
