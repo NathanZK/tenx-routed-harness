@@ -1,7 +1,7 @@
 # Experiments
 
 Record each one as: hypothesis · setup and control · procedure · observations · result · interpretation ·
-follow-up. Raw outputs are under `evidence/`. E7 and E8 are the only experiments so far that called a model.
+follow-up. Raw outputs are under `evidence/`. E7 and E8 called a model through Pi; the real-provider validation of 12 December (t1 to t9, the cross-provider failure and the config A Harbor pilot that hit the Gemini free-tier quota) is summarised in [LIVE_VALIDATION.md](LIVE_VALIDATION.md) and its raw output is in `evidence/live-validation/`.
 
 | # | Hypothesis | Setup and control | Observation | Result | Interpretation and follow-up | Evidence |
 |---|---|---|---|---|---|---|
@@ -33,6 +33,15 @@ The S1 column stays 0: the failing commands are `pytest` runs, which count for S
 
 Not a git repository in the task, so every record has `git_error` and diff evidence is absent; test-run signals come from bash exit codes. Plugin tree mounted from `scripts/install-plugin.sh` output.
 
-## Planned (not run): owner's live checks, RUNBOOK.md step B and C
+## Live validation, 12 December 2026 (summary; details in [LIVE_VALIDATION.md](LIVE_VALIDATION.md))
 
-Record each as a new row (E13 onward) when run; none has been run. Hydrogen and Nemotron `:free` smoke and `:free` parse (B1, B2) · routed smoke with a decision record and receipt (B3) · real usage shapes (B4) · Gemini and OpenRouter switch with tool-call replay and thought signatures (B5) · cached tokens on Hydrogen twice within 300 s and on Nemotron `:free` (B6, B7) · `-t swe-rebench/<id>` addressing and pilots (C). Usage against provider dashboards. Results that change an assumption in `plugin/prices.ts` go in a new PR before the freeze tag.
+| # | Hypothesis | Observation | Result | Evidence |
+|---|---|---|---|---|
+| E13 | Hydrogen and Nemotron `:free` answer through Pi and report usage the plugin can read | Google `usageMetadata` 1,694 prompt / 2 / 16 thoughts; OpenRouter `cost: 0` with `cached_tokens` fields; `:free` id resolves | holds (real provider) | `evidence/live-validation/t1-gemini/`, `t2-nemotron/` |
+| E14 | A routed switch Nemotron to Hydrogen mid-turn replays tool calls | Gemini 400 "missing a thought_signature" (native and OpenAI-compatible); fixed by the D28 placeholder (t7, t9, `sig_placeholders` 3) | **refuted without the fix**, holds with it (real provider, tiny task) | `t3-routed/`, `t5-routed-oai/`, `t6-routed-oai/`, `t7-placeholder-probe/`, `t9-routed-production/` |
+| E15 | Both providers report cache reads on a repeated prefix | Hydrogen cacheRead 24,537; Nemotron 26,304; no write premium; ttl not measured | holds (real provider) | `t8-cache/` |
+| E16 | Config A completes a tuning task in Harbor on the Gemini free tier | 13 assistant messages in about 77 s, then 429 (quota 20 per day, retry 76,612 s); reward 0 = infrastructure failure | **blocked** (real Harbor task) | `runs/smoke/A/deepset-ai__haystack-10189/1/` |
+
+## Planned (not run): remaining live checks, RUNBOOK.md steps B and C
+
+Record each as a new row (E17 onward) when run. B1 to B7 are done in substance by E13 to E15. Still not run: effort `high` and `off` on a task · cache ttl · compaction on a real provider · a real sub-task child · `-t swe-rebench/<id>` addressing and pilots beyond the one A pilot (C) · every tuning and held-out run. Usage against provider dashboards. Results that change an assumption in `plugin/prices.ts` go in a new PR before the freeze tag.

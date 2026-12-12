@@ -107,15 +107,14 @@ or assistant deciding had not seen the pool.
 ## Router as built (reconciled 12 December 2026)
 
 Built and unit-tested with stand-ins: engine seam and two engines (R2), switch pricing (R3), sub-tasks (R4), step-up and step-down (R6),
-receipt and `/route` (R7), records v2 (R8). **No real model has been routed**: every live behaviour is an owner step (RUNBOOK.md).
+receipt and `/route` (R7), records v2 (R8). **Real providers have been exercised only on a tiny local task** ([LIVE_VALIDATION.md](LIVE_VALIDATION.md), 12 December): a routed Nemotron to Hydrogen switch works with the D28 shim; every other live behaviour below is untested.
 Removed from this list as fixed: the missing parts above; the M1 same-command-commit miss (policy 2.0.0); the duplicate policy key
 accepted silently (loader rejects it, `plugin/policy.test.ts`); resumed sessions losing the router's own evidence (state restore);
 missing `router.log`, failed requests shown as zeros, empty checker input (#105).
 
 Still open:
 
-- **Not tried:** real providers (a switch between vendors may behave differently from the stand-in), automatic compaction on a real
-  provider, a context-overflow retry, a real Harbor run with real keys, the effort level on a virtual model (Pi's `off` is used).
+- **Not tried:** automatic compaction on a real provider, a context-overflow retry, a Harbor run of the plugin with real keys, effort `high` and `off` on a task (the live runs used the default `medium`, and `--thinking low` unrouted).
 - **M1 misses an edit** when the edited file is git-ignored, the directory is not a git repository (recorded as `git_error`), the file was already
   dirty at session start and the shell changes it, or tool calls were made after the last `route()` of a process that died.
 - **M2 and S2 do not fire** for failing tests that are piped (`| tail`), time out, or are started by `bash -c`, `sudo`, `env` or `docker`; a passing
@@ -133,9 +132,17 @@ Still open:
 - **Configurations not run:** C (needs a Jev account, D25); D and E are compared on tuning only; F is a tuning-only comparison, not held-out. All five held-out tasks are Python, dated 2026-04-12 to 2026-05-07 (`evidence/dataset/leaderboard-tasks.csv`), the same window as the tuning pool: tuning and held-out share the window, and only task IDs and repositories are excluded from tuning. So there is no language shift between tuning and held-out; the shared window means the tuning set is not a time-separated sample.
 - **Held-out task addressing (D24: the verified `-d swe-rebench/swe-rebench-leaderboard -i '*<id>'` path, same as tuning) matches one task per ID only by inference from the leaderboard CSV, and the injection export layout (D27) is unverified** offline.
 - **A and B have no router trace**, so their latency, switches and cache figures come from Harbor's token totals (`scripts/analyze.py` assumes `n_input_tokens` includes cache tokens: an assumption).
-- **Cache assumptions:** a 300 s ttl and 4,096-token minimum for both models; Nemotron `:free` cached-token reporting is unknown (D19). Hydrogen's free-tier limits are visible only in the signed-in dashboard. The cache lifetime and write premium (1.25x from 12 January 2027) are documented, not measured.
+- **Cache assumptions:** a 300 s ttl and 4,096-token minimum for both models. Measured on 12 December (t8, one ~26k-token prefix twice within 300 s): both Hydrogen (cacheRead 24,537) and Nemotron `:free` (26,304) report cache reads and neither reports a write premium. **Still not measured:** the ttl itself, the 4,096 minimum, and whether an effort change busts the cache. The write premium (1.25x from 12 January 2027) is documented only.
 - **Replay** (REPLAY.md) ran on SIMULATED traces only; the graded replay on real traces is an owner step.
-- **`--model ...:free` parsing** by Pi (a trailing `:free` read as a thinking suffix) is untested until RUNBOOK B2.
+- **`--model ...:free` parsing:** resolved for `--model openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` (t2, t3, t9); untested through a sub-task child.
+
+## Live findings and the evaluation blocker (12 December 2026; [LIVE_VALIDATION.md](LIVE_VALIDATION.md))
+
+- **Evaluation is blocked by the Gemini free tier.** The one Harbor pilot (config A, `deepset-ai__haystack-10189`, `runs/smoke/A/deepset-ai__haystack-10189/1/`) made 13 assistant messages in about 77 s of agent time (after about 8 minutes of environment setup), then Gemini returned 429: quota `GenerateRequestsPerDayPerProjectPerModel-FreeTier` = 20, retry after 76,612 s. Reward 0 is an infrastructure failure, not a result. Tuning, held-out and every configuration that uses Hydrogen cannot be run on this quota; B (OpenRouter `:free`, 50 requests per day) has not been run either. Recovery plan: [EVALUATION_RECOVERY.md](EVALUATION_RECOVERY.md). PROTOCOL.md's "resume the next day" rule does not fit a 20-request day.
+- **Cross-provider thought-signature failure** (Gemini 400 after a mid-turn switch from Nemotron; t3, t5, t6); fixed by the D28 placeholder. It is the one request edit outside sub-tasks and may be judged a violation of the context-integrity rubric line (COMPLIANCE.md R5b). Its quality and cache effects are unmeasured. Gemini-to-Nemotron replay and tool-call id rewriting across providers are unverified.
+- **Not validated live:** compaction on a real provider; the sub-task child process; interactive `/route` and `/route off`; cache ttl; effort `high` and `off`; D, E, F and B on any task; step-down and signal-driven step-up (t9's step-up was the M1 floor); the estimate error over a real session; the live injection test.
+- **Observed but not a plugin bug:** a Nemotron upstream 502 (t6) was retried by Pi and the session continued; Pi's `usage.output` includes reasoning (the plugin splits it).
+- **The frozen tag has not been pushed**; plugin and policy changed on 12 December (D28), so no held-out run may count as post-freeze until a new tag is pushed.
 
 ## Sub-task routing (#107)
 

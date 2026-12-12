@@ -1,7 +1,7 @@
 # Failures
 
-Two parts: plugin failures found during the build (each from a code review, caught before any live run), and the three predicted
-incidents from PREDICTIONS.md with eligibility counts. **No live run exists yet, so every live count below is PENDING (owner runs).** Nothing is estimated.
+Two parts: plugin failures found during the build (from code review, and from the live runs of 12 December), and the three predicted
+incidents from PREDICTIONS.md with eligibility counts. **No graded run exists, so every incident count below is PENDING; the live validation of 12 December produced the failures listed in section 1, and no PREDICTIONS.md incident could be counted from it (no run with a minimum, a joined trace and eligible calls).** Nothing is estimated.
 
 ## 1. Plugin failures seen this week (found by review against stand-ins; fixed)
 
@@ -18,6 +18,15 @@ incidents from PREDICTIONS.md with eligibility counts. **No live run exists yet,
 | `route()` returned a state with a new nonce but never stored it, so Pi handing the state back made `restore()` roll the run back to before the previous call: no prefix estimate, spend 0 (cost ceiling dead), signals reset (S1-S4 never fired), `/route off` undone. Seen in the committed stand-in Harbor trace (prefix null, spent 0, signals 0 on all 7 calls) | final audit of #125 | `nonce = state.nonce` when the state is returned; the test kit now passes the returned state back like Pi does, so every plugin test exercises it. `plugin/plugin.test.ts` "state returned by route() does not roll back the next request" (same object and JSON copy), "a real rebuild ... still restores" |
 | `analyze.py` counted any `errorMessage` in `agent/pi.txt` as an infra failure, but Pi writes one in `auto_retry_start` even when the retry succeeds, so a passed run was dropped | final audit of #125 | same rule as the collector (no reward, exception, or last assistant `stopReason` error; the trace's `infra_failure` wins). `scripts/test_analyze.py` "retried_429_that_then_passed..." |
 | Sub-task child loaded the plugin twice in Harbor (auto-discovered and `-e`) | final audit of #125 | `--no-extensions` before `-e` (`cli.md`: explicit `-e` still loads). `plugin/subtask.test.ts` argv test |
+
+Failures seen live on 12 December 2026 ([LIVE_VALIDATION.md](LIVE_VALIDATION.md)); these are the first against real providers:
+
+| Failure | Found in | Fix and test |
+|---|---|---|
+| **Gemini 400 "Function call is missing a thought_signature"** after the router switched mid-turn from Nemotron to Hydrogen (M1 floor on call 3). Pi drops foreign thought signatures; the OpenAI-compatible Google endpoint fails too (first on the `store` field, then the same 400) | live runs t3, t5, t6 (`evidence/live-validation/`) | D28: placeholder `skip_thought_signature_validator` on the first `functionCall` of model entries with no signature, `plugin/compat.ts` (676b19f, review fixes d85cfea). `plugin/compat.test.ts`; live success t7 and t9. It is a request edit outside sub-tasks (a deviation, COMPLIANCE.md R5b). Not a PREDICTIONS.md incident |
+| Unrouted usage rows had an epoch `latency_ms` and `ttfb_ms` | live run t1 | null latency for unrouted rows (676b19f). `plugin/compat.test.ts` "unrouted usage rows have null latency and ttfb" |
+| **Gemini 429 free-tier daily quota** (20 requests per day, `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, retry 76,612 s) ended the config A Harbor pilot after 13 assistant messages | `runs/smoke/A/deepset-ai__haystack-10189/1/` | Not a plugin failure and not a task failure: an infrastructure failure by PROTOCOL.md (reward 0, last stop reason error). It blocks all evaluation runs that use Hydrogen. No fix in the plugin; recovery plan in EVALUATION_RECOVERY.md |
+| Nemotron upstream 502 | live run t6 | Pi retried and the session continued; no action |
 
 Still open (disclosed, not fixed): KNOWN_GAPS.md "Router as built".
 

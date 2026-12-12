@@ -6,7 +6,8 @@ evidence of what that saves and what it costs in failed tasks. Model routing ins
 ## Status (12 December 2026)
 
 - **What it is:** a Pi plugin that picks a model and reasoning effort for each call and each sub-task, between Hydrogen (strong, Google AI Studio free tier) and Nemotron 3 Ultra `:free` (cheap, OpenRouter). Policy in one file (`routing-policy.json`, [POLICY.md](POLICY.md)); design in [DESIGN.md](DESIGN.md).
-- **Built and tested with stand-in providers only.** No real model has been routed and **no held-out result exists**: [RESULTS.md](RESULTS.md) shows all 15 combinations "not run". The owner produces them after merge with [RUNBOOK.md](RUNBOOK.md). Paid cost is $0 (free tier, D12).
+- **Evaluation status: tuning and held-out runs have NOT been run, and no result exists.** [RESULTS.md](RESULTS.md) shows all 15 combinations "not run". They are **blocked by the Gemini free-tier quota** (20 requests per day per model on the pilot day: a Harbor pilot of configuration A hit HTTP 429 after 13 assistant messages, an infrastructure failure, not a result). Recovery plan: [EVALUATION_RECOVERY.md](EVALUATION_RECOVERY.md). Paid cost is $0 (free tier, D12).
+- **What has been tested:** unit and stand-in-Harbor tests (166 node, 45 pytest), and a targeted live validation against the real providers on a tiny local repo (usage shapes, cache reads, a Nemotron to Hydrogen switch that needed the D28 thought-signature placeholder): [LIVE_VALIDATION.md](LIVE_VALIDATION.md). That is not a benchmark result. The D28 placeholder is the plugin's one request edit outside sub-tasks, a disclosed deviation ([COMPLIANCE.md](COMPLIANCE.md) R5b).
 - **Versions:** Pi 1.8.0 (`@earendil-works/pi-coding-agent`), Harbor 0.28.0, Harbor agent adapter `pi`.
 - **Install:** `scripts/install-plugin.sh ~/.pi/agent`, then `pi --model router/auto`. **Run:** `scripts/run-config.sh <A|B|D|E|F|BEST> <tasklist> [n] [--bucket tuning|heldout|smoke]`; held-out: `scripts/run-heldout.sh`. **Results:** `RESULTS.md` (held-out only), `TUNING_RESULTS.md`, `runs/`, `traces/`.
 - **Requirement-by-requirement status:** [COMPLIANCE.md](COMPLIANCE.md) · claims: [CLAIMS.md](CLAIMS.md) · gaps: [KNOWN_GAPS.md](KNOWN_GAPS.md) · failures and predictions: [FAILURES.md](FAILURES.md) · [MEMO.md](MEMO.md).
@@ -15,7 +16,7 @@ evidence of what that saves and what it costs in failed tasks. Model routing ins
 ### Credits and frontier log
 
 - Credits: **Pi** (Earendil Works, `pi-coding-agent`): the host agent and its virtual-model API; no Pi source is copied here. The sub-task design was informed by Pi's subagent example, read, not copied; no code was forked from any router. **Harbor** (evaluator and `pi` agent adapter). **SWE-rebench** (tasks and leaderboard). **Google AI Studio** (Gemini 4 Hydrogen) and **OpenRouter** with **NVIDIA** (Nemotron 3 Ultra). Agents helped write code; the claims are the owner's to check.
-- Frontier log entry: tried on real work so far: Pi 1.8.0 virtual models and Harbor 0.28.0 with a real Gemini Flash-Lite call (E7, E8). The pool models (Hydrogen, Nemotron 3 Ultra `:free`) have not been called by the implementer; their live check is RUNBOOK step B. Entry to complete after it: **PENDING owner runs**.
+- Frontier log entry: tried on real work: Pi 1.8.0 virtual models and Harbor 0.28.0 with a real Gemini Flash-Lite call (E7, E8), then the pool models on 12 December (Hydrogen and Nemotron 3 Ultra `:free` through Pi, a routed cross-provider switch, cache reads; E13 to E16, [LIVE_VALIDATION.md](LIVE_VALIDATION.md)). Better: both resolve and report usage and cache reads, the router switches at the next call. Worse: Gemini 400s on foreign tool calls without a placeholder signature, and the free-tier quota (20 per day) cannot finish one Harbor task. Final entry text still to be written after any benchmark run.
 
 ## Plan
 
@@ -34,6 +35,7 @@ Twelve issues in dependency order (ROADMAP.md); all implemented keyless, the liv
 | [ENVIRONMENT.md](ENVIRONMENT.md) | setup, pins, reproduction commands |
 | [DATASET_COMPATIBILITY.md](DATASET_COMPATIBILITY.md) · [SWE_REBENCH_2025_INTERPRETATION.md](SWE_REBENCH_2025_INTERPRETATION.md) · [LEADERBOARD_LANGUAGE_HISTORY.md](LEADERBOARD_LANGUAGE_HISTORY.md) · [TUNING_DATASET_ANALYSIS.md](TUNING_DATASET_ANALYSIS.md) | evaluation data |
 | [NETWORK_POLICY.md](NETWORK_POLICY.md) | network restriction |
+| [LIVE_VALIDATION.md](LIVE_VALIDATION.md) | live provider validation and the config A pilot (not a benchmark) |
 | [RESULTS.md](RESULTS.md) · [HELDOUT.md](HELDOUT.md) · [PREDICTIONS.md](PREDICTIONS.md) · [REPLAY.md](REPLAY.md) | graded files (RESULTS.md is a generated template until the owner's runs) |
 | [RUNBOOK.md](RUNBOOK.md) · [COMPLIANCE.md](COMPLIANCE.md) · [DESIGN.md](DESIGN.md) · [FAILURES.md](FAILURES.md) · [CLAIMS.md](CLAIMS.md) · [MEMO.md](MEMO.md) | owner steps and submission documents |
 
