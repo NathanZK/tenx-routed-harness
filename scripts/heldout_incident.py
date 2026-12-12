@@ -23,6 +23,15 @@ def find(pattern, text, cast=str):
     return cast(m.group(1)) if m else None
 
 
+def reference_prices():
+    """USD per 1M tokens from plugin/prices.ts (the plugin's one source of truth): {model_id: (input, output, cacheRead)}."""
+    src = (ROOT / "plugin/prices.ts").read_text()
+    out = {}
+    for m in re.finditer(r'id: "([^"]+)".*?reference: \{ input: ([\d.]+), output: ([\d.]+), cacheRead: ([\d.]+)', src, re.S):
+        out[m.group(1)] = tuple(float(x) for x in m.groups()[1:])
+    return out
+
+
 def git(*a):
     return subprocess.check_output(["git", *a], cwd=ROOT, text=True).strip()
 
@@ -40,8 +49,10 @@ def main():
     http = find(r"^(\d{3}):", last_err, int) or find(r'code[\\"]*: *(\d{3})', last_err, int)
     if re.search(r"PerDay|per-day|per.?day", last_err, re.I):
         scope = "daily (RPD)"
+    elif re.search(r"TokensPer\w*Minute", last_err):
+        scope = "per-minute input tokens (TPM)"
     elif re.search(r"PerMinute", last_err):
-        scope = "per-minute (RPM)"
+        scope = "per-minute requests (RPM)"
     else:
         scope = None
     tasks = [l.split()[0] for l in (ROOT / "tasks/heldout.txt").read_text().splitlines() if l.strip() and not l.startswith("#")]
@@ -70,8 +81,13 @@ def main():
         "pi_version": (res.get("agent_info") or {}).get("version"), "harbor_agent": (res.get("agent_info") or {}).get("name"),
         "requests_successful": len(msgs) - len(failed), "requests_failed": len(failed), "requests_total": len(msgs),
         "reference_cost_usd_pi_catalogue": round(sum(float(((m.get("usage") or {}).get("cost") or {}).get("total") or 0) for m in msgs), 4),
+        "reference_cost_usd_published": round(sum(
+            (u.get("input", 0) * p[0] + u.get("output", 0) * p[1] + u.get("cacheRead", 0) * p[2]) / 1e6
+            for m in msgs for u in [m.get("usage") or {}] for p in [reference_prices()[f"{m.get('provider')}/{m.get('model')}"]]), 4),
+        "reference_cost_basis": "Pi usage per message (input uncached, cacheRead, output incl. reasoning) x plugin/prices.ts reference prices",
         "paid_cost_usd": 0, "final_http_status": http, "rate_limit_scope": scope,
-        "retry_hint": find(r'retryDelay[\\"]*: *[\\"]*([0-9.]+s)', last_err), "quota_id": find(r'quotaId[\\"]*: *[\\"]*([A-Za-z]+)', last_err),
+        "retry_hint": find(r'retryDelay[^0-9]{0,12}([0-9.]+s)', last_err), "quota_id": find(r'quotaId[^A-Za-z]{0,12}([A-Za-z]+)', last_err),
+        "quota_value": find(r'quotaValue[^0-9]{0,12}(\d+)', last_err, int),
         "failure_classification": cls, "outcome": outcome, "infra_failure": infra,
         "task_completed": bool(outcome and outcome.get("passed")) and not infra,
         "counts_as_valid_evaluation": not infra,

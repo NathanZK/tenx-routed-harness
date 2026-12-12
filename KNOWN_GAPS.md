@@ -138,11 +138,20 @@ Still open:
 
 ## Live findings and the evaluation blocker (12 December 2026; [LIVE_VALIDATION.md](LIVE_VALIDATION.md))
 
-- **Evaluation is blocked by the Gemini free tier.** The one Harbor pilot (config A, `deepset-ai__haystack-10189`, `runs/smoke/A/deepset-ai__haystack-10189/1/`) made 13 assistant messages in about 77 s of agent time (after about 8 minutes of environment setup), then Gemini returned 429: quota `GenerateRequestsPerDayPerProjectPerModel-FreeTier` = 20, retry after 76,612 s. Reward 0 is an infrastructure failure, not a result. Tuning, held-out and every configuration that uses Hydrogen cannot be run on this quota; B (OpenRouter `:free`, 50 requests per day) has not been run either. Recovery plan: [EVALUATION_RECOVERY.md](EVALUATION_RECOVERY.md). PROTOCOL.md's "resume the next day" rule does not fit a 20-request day.
+- **The tuning pilot was blocked by the Gemini free tier** (historical; for the held-out runs see "Held-out runs" below). The one Harbor pilot (config A, `deepset-ai__haystack-10189`, `runs/smoke/A/deepset-ai__haystack-10189/1/`) made 13 assistant messages in about 77 s of agent time (after about 8 minutes of environment setup), then Gemini returned 429: quota `GenerateRequestsPerDayPerProjectPerModel-FreeTier` = 20, retry after 76,612 s. Reward 0 is an infrastructure failure, not a result. Tuning, held-out and every configuration that uses Hydrogen cannot be run on this quota; At the time, B (OpenRouter `:free`, 50 requests per day) had not been run. Recovery plan: [EVALUATION_RECOVERY.md](EVALUATION_RECOVERY.md). PROTOCOL.md's "resume the next day" rule does not fit a 20-request day.
 - **Cross-provider thought-signature failure** (Gemini 400 after a mid-turn switch from Nemotron; t3, t5, t6); fixed by the D28 placeholder. It is the one request edit outside sub-tasks and may be judged a violation of the context-integrity rubric line (COMPLIANCE.md R5b). Its quality and cache effects are unmeasured. Gemini-to-Nemotron replay and tool-call id rewriting across providers are unverified.
 - **Not validated live:** compaction on a real provider; the sub-task child process; interactive `/route` and `/route off`; cache ttl; effort `high` and `off`; D, E, F and B on any task; step-down and signal-driven step-up (t9's step-up was the M1 floor); the estimate error over a real session; the live injection test.
 - **Observed but not a plugin bug:** a Nemotron upstream 502 (t6) was retried by Pi and the session continued; Pi's `usage.output` includes reasoning (the plugin splits it).
-- **The frozen tag has not been pushed**; plugin and policy changed on 12 December (D28), so no held-out run may count as post-freeze until a new tag is pushed.
+- **The frozen tag `w1-final-frozen` (b484207) was created after the draw and was local only when the held-out runs were made**; plugin and policy changed on 12 December (D28). Whether the held-out runs count is the programme's decision (#130).
+
+## Held-out runs (12 December 2026; [HELDOUT_REPORT.md](HELDOUT_REPORT.md))
+
+- **Coverage.** 9 of 15 combinations were attempted, with 1 valid result and 0 passes. No paired comparison and no cost per passed task exist.
+- **Free tiers cannot finish an A or BEST run.**
+  - Pi ends a Gemini run on Google's per-minute 429 (#134).
+  - The daily limits (20 for Hydrogen, 50 per OpenRouter account) are smaller than one task's calls.
+- **Validity of these runs as held-out results.** The runs used code changed after the draw. The frozen tag was created after the draw and was local only at run time (#130). Whether they count is the programme's decision.
+- **Two OpenRouter accounts.** Two accounts were used, swapped by the owner at 11:44 UTC; each run records its account. Two runs (BEST/4, BEST/5) were launched after Gemini's daily 429 had been confirmed.
 
 ## Sub-task routing (#107)
 

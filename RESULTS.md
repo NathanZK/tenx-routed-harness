@@ -10,29 +10,29 @@ Reference model for repricing: `google/gemini-4-hydrogen` (ESTIMATE, D26). Inter
 
 | Config | Task | Result | Wall s | Calls | Switches | Cache hit | Ref USD (uncached / cached / output) | Repriced USD (ESTIMATE) | Sources |
 |---|---|---|---|---|---|---|---|---|---|
-| A | nesquena__hermes-webui-330_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
+| A | nesquena__hermes-webui-330_interface | infra failure: last assistant message ended in error | n/a | n/a | n/a | n/a | n/a | n/a | runs/heldout/A/nesquena__hermes-webui-330_interface/1/result.json |
 | A | pyinfra-dev__pyinfra-1679_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
 | A | copier-org__copier-2646 | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
 | A | olofk__fusesoc-776_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
 | A | sigma67__ytmusicapi-909_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
-| B | nesquena__hermes-webui-330_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
-| B | pyinfra-dev__pyinfra-1679_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
-| B | copier-org__copier-2646 | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
+| B | nesquena__hermes-webui-330_interface | fail (reward 0) | 544 | n/a | n/a | 0.930 | 0.2036 (0.0510 / 0.1357 / 0.0169) | 0.5302 | runs/heldout/B/nesquena__hermes-webui-330_interface/1/result.json |
+| B | pyinfra-dev__pyinfra-1679_interface | infra failure: last assistant message ended in error | n/a | n/a | n/a | n/a | n/a | n/a | runs/heldout/B/pyinfra-dev__pyinfra-1679_interface/1/result.json |
+| B | copier-org__copier-2646 | infra failure: last assistant message ended in error | n/a | n/a | n/a | n/a | n/a | n/a | runs/heldout/B/copier-org__copier-2646/1/result.json |
 | B | olofk__fusesoc-776_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
 | B | sigma67__ytmusicapi-909_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
-| BEST | nesquena__hermes-webui-330_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
-| BEST | pyinfra-dev__pyinfra-1679_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
-| BEST | copier-org__copier-2646 | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
-| BEST | olofk__fusesoc-776_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
-| BEST | sigma67__ytmusicapi-909_interface | not run | n/a | n/a | n/a | n/a | n/a | n/a | none |
+| BEST | nesquena__hermes-webui-330_interface | infra failure: last assistant message ended in error | n/a | n/a | n/a | n/a | n/a | n/a | runs/heldout/BEST/nesquena__hermes-webui-330_interface/1/result.json, traces/heldout/BEST/nesquena__hermes-webui-330_interface/1.jsonl |
+| BEST | pyinfra-dev__pyinfra-1679_interface | infra failure: last assistant message ended in error | n/a | n/a | n/a | n/a | n/a | n/a | runs/heldout/BEST/pyinfra-dev__pyinfra-1679_interface/1/result.json, traces/heldout/BEST/pyinfra-dev__pyinfra-1679_interface/1.jsonl |
+| BEST | copier-org__copier-2646 | infra failure: last assistant message ended in error | n/a | n/a | n/a | n/a | n/a | n/a | runs/heldout/BEST/copier-org__copier-2646/1/result.json, traces/heldout/BEST/copier-org__copier-2646/1.jsonl |
+| BEST | olofk__fusesoc-776_interface | infra failure: last assistant message ended in error | n/a | n/a | n/a | n/a | n/a | n/a | runs/heldout/BEST/olofk__fusesoc-776_interface/1/result.json, traces/heldout/BEST/olofk__fusesoc-776_interface/1.jsonl |
+| BEST | sigma67__ytmusicapi-909_interface | infra failure: last assistant message ended in error | n/a | n/a | n/a | n/a | n/a | n/a | runs/heldout/BEST/sigma67__ytmusicapi-909_interface/1/result.json, traces/heldout/BEST/sigma67__ytmusicapi-909_interface/1.jsonl |
 
 ## Per configuration
 
 | Config | Tasks run | Pass rate | Passed | Ref USD per passed task (ESTIMATE repriced) | Paid USD | Cache hit | Latency p50 / p90 ms | Wall s | Decision s | Switches mean / max | Sources |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| A | 0/5 | not run | | | | | | | | | none |
-| B | 0/5 | not run | | | | | | | | | none |
-| BEST | 0/5 | not run | | | | | | | | | none |
+| A | 1/5 | not run | | | | | | | | | runs/heldout/A/nesquena__hermes-webui-330_interface/1/result.json |
+| B | 3/5 (1 valid) | 0.000 | 0/1 | n/a (none passed) | 0.00 | 0.930 | n/a / n/a | 544 | n/a | n/a / n/a | runs/heldout/B/nesquena__hermes-webui-330_interface/1/result.json, runs/heldout/B/pyinfra-dev__pyinfra-1679_interface/1/result.json, runs/heldout/B/copier-org__copier-2646/1/result.json |
+| BEST | 5/5 | not run | | | | | | | | | runs/heldout/BEST/nesquena__hermes-webui-330_interface/1/result.json, traces/heldout/BEST/nesquena__hermes-webui-330_interface/1.jsonl, runs/heldout/BEST/pyinfra-dev__pyinfra-1679_interface/1/result.json, traces/heldout/BEST/pyinfra-dev__pyinfra-1679_interface/1.jsonl, runs/heldout/BEST/copier-org__copier-2646/1/result.json, traces/heldout/BEST/copier-org__copier-2646/1.jsonl, runs/heldout/BEST/olofk__fusesoc-776_interface/1/result.json, traces/heldout/BEST/olofk__fusesoc-776_interface/1.jsonl, runs/heldout/BEST/sigma67__ytmusicapi-909_interface/1/result.json, traces/heldout/BEST/sigma67__ytmusicapi-909_interface/1.jsonl |
 
 Cache hit is the sum of cached input tokens over the sum of all input tokens. Pass rate is over tasks with a valid result; infra failures are not counted as passes or fails.
 

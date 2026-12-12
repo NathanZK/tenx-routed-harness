@@ -1,0 +1,176 @@
+{
+    "schema_version": 1,
+    "id": "373896db-3c86-4bdc-a00a-5f18785bfea1",
+    "task_name": "swe-rebench/olofk__fusesoc-776_interface",
+    "trial_name": "olofk__fusesoc-776_interface__CkURvky",
+    "trial_uri": "file:///Users/nathankebede/Desktop/tenxStory/routed-harness/jobs/heldout-BEST-olofk__fusesoc-776_interface-1/olofk__fusesoc-776_interface__CkURvky",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "olofk__fusesoc-776_interface",
+        "ref": "sha256:c64b5018a138b7941daa22bc0b1156ee62fb5d0d6f0ca3ed8581759f5d9007f2"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "62fd9c4efc2c3c01c38d0979f9adb8bede0d9e3dc71062e894c2938b39ad8833",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/olofk__fusesoc-776_interface",
+            "ref": "sha256:c64b5018a138b7941daa22bc0b1156ee62fb5d0d6f0ca3ed8581759f5d9007f2",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "olofk__fusesoc-776_interface__CkURvky",
+        "trials_dir": "jobs/heldout-BEST-olofk__fusesoc-776_interface-1",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "router/auto",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "env": {
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}",
+                "XDG_CONFIG_HOME": "",
+                "ROUTER_ENGINE": "rules",
+                "ROUTER_POLICY_FILE": "/root/.pi/routing-policy.json",
+                "ROUTER_TRACE_DIR": "/logs/agent/router",
+                "ROUTER_RUN_ID": "heldout-BEST-olofk__fusesoc-776_interface-1",
+                "ROUTER_TASK_ID": "olofk__fusesoc-776_interface",
+                "ROUTER_CONFIG": "BEST",
+                "ROUTER_ATTEMPT": "1"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": [
+                {
+                    "type": "bind",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/pi/settings.json",
+                    "target": "/root/.pi/agent/settings.json",
+                    "read_only": true
+                },
+                {
+                    "type": "bind",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/pi/models.json",
+                    "target": "/root/.pi/agent/models.json",
+                    "read_only": true
+                },
+                {
+                    "type": "bind",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/plugin",
+                    "target": "/root/.pi/agent/extensions/router",
+                    "read_only": true
+                },
+                {
+                    "type": "bind",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/routing-policy.json",
+                    "target": "/root/.pi/routing-policy.json",
+                    "read_only": true
+                }
+            ],
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "960b9aca-83e1-4cba-a1bc-54315c2c3683",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "router/auto",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 55264,
+        "n_cache_tokens": 17536,
+        "n_output_tokens": 617,
+        "cost_usd": 0.0247455,
+        "model_usage": {
+            "router/auto": {
+                "n_input_tokens": 55264,
+                "n_cache_tokens": 17536,
+                "n_output_tokens": 617,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-12T11:58:19.984540Z",
+    "finished_at": "2026-12-12T12:07:37.727558Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T11:58:20.082898Z",
+        "finished_at": "2026-12-12T12:04:53.935122Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T12:04:53.935286Z",
+        "finished_at": "2026-12-12T12:06:21.359681Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T12:06:21.361694Z",
+        "finished_at": "2026-12-12T12:07:30.904423Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-12T12:07:31.169902Z",
+        "finished_at": "2026-12-12T12:07:34.165187Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

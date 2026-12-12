@@ -30,6 +30,19 @@ Failures seen live on 12 December 2026 ([LIVE_VALIDATION.md](LIVE_VALIDATION.md)
 
 Still open (disclosed, not fixed): KNOWN_GAPS.md "Router as built".
 
+## 1b. Failures in the held-out runs (12 December 2026, frozen commit b484207; [HELDOUT_REPORT.md](HELDOUT_REPORT.md))
+
+- **Pi 1.8.0 does not retry Gemini's rate-limit 429** (#134).
+  - **Cause.** Google's 429 text contains "billing", which Pi's non-retryable pattern matches.
+  - **Effect.** A/1 ended at Hydrogen request 8 (5 requests a minute, retry 32 s). BEST/2 ended the same way. BEST/1 ended on the 250k input-tokens-per-minute limit.
+  - **Classification.** Infrastructure failures, not task failures. Not fixed: fixing it would change the frozen configuration.
+- **Free daily quotas exhausted mid-matrix.**
+  - Gemini, 20 requests a day: BEST/3 to BEST/5.
+  - OpenRouter `free-models-per-day`: B/2 on account 2, B/3 on account 1.
+  - So A/2–5 and B/4–5 were not attempted.
+- **Upstream 502s from Nvidia, retried successfully** by Pi (4 in B/1). They did not end the run.
+- **Collector false positive.** `collect_run.py` refused A/1 and B/1, because the task repository contains a 10-character `sk-or-` placeholder. Those runs were collected through `scripts/collect_redacted.py`; the collector itself is unchanged.
+
 ## 2. Predicted incidents (PREDICTIONS.md, frozen 9 Dec; probabilities as committed)
 
 Counted runs: configurations D, E and BEST when it is the plugin, over the committed lists. Held-out has only BEST (and D or E). Eligibility is as in PREDICTIONS.md.

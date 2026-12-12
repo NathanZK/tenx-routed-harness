@@ -1,0 +1,7 @@
+#1 started on Nemotron 3 Ultra 550b A55b (medium): decided by ENGINE: engine 'rules' suggested the cheap tier at 0.60 confidence; no rule objected.
+#2 stayed on Nemotron 3 Ultra 550b A55b (medium): decided by ENGINE: engine 'rules' suggested the cheap tier at 0.60 confidence; no rule objected. Staying est. $0.0009; switching est. $0.0084 (cache cold), a switch would never pay back.
+#3 stayed on Nemotron 3 Ultra 550b A55b (medium): decided by ENGINE: engine 'rules' suggested the cheap tier at 0.60 confidence; no rule objected. Staying est. $0.0009; switching est. $0.0119 (cache warm), a switch would never pay back.
+#4 stayed on Nemotron 3 Ultra 550b A55b (medium): decided by ENGINE: engine 'rules' suggested the cheap tier at 0.60 confidence; no rule objected. Staying est. $0.0004; switching est. $0.0120 (cache warm), a switch would never pay back.
+#5 stayed on Nemotron 3 Ultra 550b A55b (medium): decided by ENGINE: engine 'rules' suggested the cheap tier at 0.60 confidence; no rule objected. Staying est. $0.0004; switching est. $0.0124 (cache warm), a switch would never pay back.
+#6 stayed on Nemotron 3 Ultra 550b A55b (medium): decided by ENGINE: engine 'rules' suggested the cheap tier at 0.60 confidence; no rule objected. Staying est. $0.0023; switching est. $0.0217 (cache warm), a switch would never pay back.
+#7 switched to Gemini 4 Hydrogen (medium): decided by ENGINE: engine 'rules' suggested the strong tier at 0.80 confidence; no rule objected. Staying est. $0.0009; switching est. $0.0206 (cache warm), a switch would never pay back.

@@ -2,7 +2,7 @@
 
 Rebuilt 12 December 2026 from the Week 1 brief and the Final rubric, after the live provider validation ([LIVE_VALIDATION.md](LIVE_VALIDATION.md)). Test counts at this commit: **166 node tests, 45 pytest** (`node --test plugin/*.test.ts`, `python3 -m pytest scripts experiments/injection -q`).
 
-**Nothing here is a benchmark result.** No tuning run and no held-out run has produced a result; [RESULTS.md](RESULTS.md) is the generated template, every row "not run". The only real-provider evidence is targeted validation on a tiny local repo (t1 to t9) and one Harbor pilot that hit the Gemini free-tier quota.
+**Held-out: 9 of 15 runs attempted on 12 Dec, 1 valid result (B, task 1: task failure), 8 infrastructure failures (provider rate limits), 6 not attempted (quota).** No tuning run exists. Details: [HELDOUT_REPORT.md](HELDOUT_REPORT.md); generated table: [RESULTS.md](RESULTS.md). The only real-provider evidence is targeted validation on a tiny local repo (t1 to t9) and one Harbor pilot that hit the Gemini free-tier quota.
 
 **Evidence levels** (what kind of run backs the row; the lowest level that carries the claim is named, and section 2 says what each can and cannot prove):
 
@@ -71,8 +71,8 @@ Columns: Requirement (what the assignment asks) | Implemented (where) | Tested (
 | Repeats: A and best at least 3x per tuning task, the rest once | `scripts/run-config.sh <cfg> <list> <n>` | dry-run | Unit-mock | | Not met | Blocked by free-tier request limits; actual counts would be below the brief's (KNOWN_GAPS.md) |
 | **E-RUN** Any graded Harbor run through the real provider | Harbor 0.28.0 + `pi` adapter, `scripts/run-config.sh` | Pilot of config A on one tuning task | Real Harbor task | `runs/smoke/A/deepset-ai__haystack-10189/1/result.json` and `agent/pi.txt` (quota `GenerateRequestsPerDayPerProjectPerModel-FreeTier` = 20) | **Blocked** | One SWE-rebench task needs on the order of dozens of calls; a free quota of 20 per day cannot finish one task (the pilot recorded 13 assistant messages, 12 tool-use turns and a last one that ended in the quota error). 20 tuning tasks times several configurations and 15 held-out runs are unreachable on the Gemini free tier. Recovery plan: [EVALUATION_RECOVERY.md](EVALUATION_RECOVERY.md) |
 | Best of D or E named before the draw, by a pre-written rule | DECISIONS D23 (`BEST_CONFIG=D`), `run-heldout.sh` refuses a dirty `DECISIONS.md` | `scripts/test_run_scripts.py::test_freeze_guard_refuses_dirty_tree` | Unit-mock | | Partly met | Provisional D by rule, not confirmed by tuning data (none exists); the held-out list was received 12 Dec |
-| Frozen tag pushed; plugin and policy unchanged after it | `scripts/check_frozen.sh`, D27 | `scripts/test_check_frozen.py::test_check_frozen` | Unit-mock | | Not met | No frozen tag exists; code and policy changed on 12 Dec (D28, new test). Do not describe held-out results as post-freeze until the tag is pushed |
-| Held-out: A, B and best on the drawn tasks; runs dated after the draw | `scripts/run-heldout.sh` (15 combinations), section 3 | `scripts/test_run_scripts.py::test_heldout_dry_run_has_15`, `test_heldout_list_matches_official` | Unit-mock | `HELDOUT.md` (5 tasks, as supplied; the brief expected 20) | Not met | All 15 "not run"; `RESULTS.md` correctly says so and must stay so |
+| Frozen tag pushed; plugin and policy unchanged after it | `scripts/check_frozen.sh`, D27 | `scripts/test_check_frozen.py::test_check_frozen` | Unit-mock | | Not met | Tag `w1-final-frozen` (b484207) created 12 Dec after the draw, **local only** at run time; code and policy changed after the draw (D28, #130) |
+| Held-out: A, B and best on the drawn tasks; runs dated after the draw | `scripts/run-heldout.sh` (15 combinations), section 3 | `scripts/test_run_scripts.py::test_heldout_dry_run_has_15`, `test_heldout_list_matches_official` | Unit-mock | `HELDOUT.md` (5 tasks, as supplied; the brief expected 20) | **Partly met** | 9 of 15 attempted (frozen commit b484207), 1 valid result, 0 passes; see HELDOUT_REPORT.md. Runs post-date the draw on code changed after it (#130) |
 | Held-out vs tuning separation | `TUNING.md` rule 2, `scripts/analyze.py --heldout` reads only `runs/heldout`, `traces/heldout` | `scripts/test_analyze.py::test_render_not_run_template_and_fixture_report` | Unit-mock | | Met | Smoke pilot (`runs/smoke/`) is outside the held-out and tuning reads |
 | Metrics: pass rate; cost per passed task split cached/uncached/output; cache hit rate; latency p50/p90 per call; wall clock per task including decision time; switches | `scripts/analyze.py`, `plugin/usage.ts` | `scripts/test_analyze.py::test_pass_rates_cache_and_statuses` | Unit-mock | `RESULTS.md` columns | Partly met | Code only; no values. Decision time is recorded as `engine.ms`; A and B have no router trace, so their cache and latency come from Harbor totals (an assumption in `analyze.py`) |
 | Costs reported twice: prices paid and repriced estimate at a named model, labelled ESTIMATE | `RESULTS.md` header, DECISIONS D26, `plugin/prices.ts` | `scripts/test_analyze.py::test_prices_single_source`; `plugin/prices.test.ts` "every price has a source and a date; paid cost is zero" | Unit-mock; Real provider (t9 receipt shows both) | `evidence/live-validation/t9-routed-production/router/receipt.txt` | Met | Paid is $0 by construction (free keys); the repriced figure is an ESTIMATE |
@@ -97,34 +97,34 @@ Columns: Requirement (what the assignment asks) | Implemented (where) | Tested (
 | **Stand-in Harbor** | `experiments/harbor-routed/run.sh`, E11, E12 | The plugin loads in Harbor 0.28.0 with Pi 1.8.0, a switch takes effect at the next call, S2 fires, a compaction happens | Real providers, cross-format replay, cache effects, quality |
 | **Real-provider targeted runs** | `evidence/live-validation/t1` to `t9`, tiny local repo, not Harbor | Real usage shapes; both models resolve and answer; the cross-provider 400 and its fix; cache reads on a long prefix; a real M1 step-up; the receipt | Task success on SWE-rebench, any rate (one task, a few calls), ttl, anything about quality, behaviour under load or at length |
 | **Real Harbor pilot** | `runs/smoke/A/deepset-ai__haystack-10189/1/` | The real path (docker image, `pi` adapter, Hydrogen) works for 13 calls; the 429 behaviour and its fields | A pass rate or a cost: the run ended on a quota error and its reward 0 is an infrastructure failure |
-| **Benchmark runs** | `runs/tuning`, `runs/heldout` (do not exist) | Would show pass rate, cost per passed task, intervals | Not available |
+| **Benchmark runs** | `runs/heldout` (9 runs), `traces/heldout/BEST` (49 records); `runs/tuning` does not exist | Pass rate, cost per passed task, intervals | Held-out partly available (1 valid result); tuning not available |
 
 Cache checks in t8 used a single repeated ~26k-token prefix twice within 300 s: they show that both providers report cache reads, not what happens after 300 s.
 
 ## 3. Held-out: 15 combinations (HELDOUT.md, 5 tasks x A, B, BEST)
 
 Command for the whole set: `scripts/run-heldout.sh` (preview: `--dry-run`). One row alone: `scripts/run-config.sh <config> <(echo <task>) 1 --bucket heldout`, which is what the script runs. After the runs: `python3 scripts/analyze.py --heldout --write-results RESULTS.md`.
-The auditor checks per row: Harbor run dir with reward (`runs/heldout/<config>/<task>/1/result.json`), decision records (BEST only: `traces/heldout/BEST/<task>/1.jsonl`), receipt (BEST only: `runs/heldout/BEST/<task>/1/router/receipt.json`), and the RESULTS.md row ("not run" and must stay so until a real held-out run). A and B have no router, so no decision records or receipt are expected. BEST currently runs configuration D (`BEST_CONFIG=D`).
+The auditor checks per row: Harbor run dir with reward (`runs/heldout/<config>/<task>/1/result.json`), decision records (BEST only: `traces/heldout/BEST/<task>/1.jsonl`), receipt (BEST only: `runs/heldout/BEST/<task>/1/router/receipt.json`), and the generated RESULTS.md row. A and B have no router, so no decision records or receipt are expected. BEST currently runs configuration D (`BEST_CONFIG=D`).
 
 | # | Task | Config | Command | Status |
 |---|---|---|---|---|
-| 1 | `nesquena__hermes-webui-330_interface` | A | `scripts/run-config.sh A <(echo nesquena__hermes-webui-330_interface) 1 --bucket heldout` | Not run |
-| 2 | `pyinfra-dev__pyinfra-1679_interface` | A | `scripts/run-config.sh A <(echo pyinfra-dev__pyinfra-1679_interface) 1 --bucket heldout` | Not run |
-| 3 | `copier-org__copier-2646` | A | `scripts/run-config.sh A <(echo copier-org__copier-2646) 1 --bucket heldout` | Not run |
-| 4 | `olofk__fusesoc-776_interface` | A | `scripts/run-config.sh A <(echo olofk__fusesoc-776_interface) 1 --bucket heldout` | Not run |
-| 5 | `sigma67__ytmusicapi-909_interface` | A | `scripts/run-config.sh A <(echo sigma67__ytmusicapi-909_interface) 1 --bucket heldout` | Not run |
-| 6 | `nesquena__hermes-webui-330_interface` | B | `scripts/run-config.sh B <(echo nesquena__hermes-webui-330_interface) 1 --bucket heldout` | Not run |
-| 7 | `pyinfra-dev__pyinfra-1679_interface` | B | `scripts/run-config.sh B <(echo pyinfra-dev__pyinfra-1679_interface) 1 --bucket heldout` | Not run |
-| 8 | `copier-org__copier-2646` | B | `scripts/run-config.sh B <(echo copier-org__copier-2646) 1 --bucket heldout` | Not run |
-| 9 | `olofk__fusesoc-776_interface` | B | `scripts/run-config.sh B <(echo olofk__fusesoc-776_interface) 1 --bucket heldout` | Not run |
-| 10 | `sigma67__ytmusicapi-909_interface` | B | `scripts/run-config.sh B <(echo sigma67__ytmusicapi-909_interface) 1 --bucket heldout` | Not run |
-| 11 | `nesquena__hermes-webui-330_interface` | BEST | `scripts/run-config.sh BEST <(echo nesquena__hermes-webui-330_interface) 1 --bucket heldout` | Not run |
-| 12 | `pyinfra-dev__pyinfra-1679_interface` | BEST | `scripts/run-config.sh BEST <(echo pyinfra-dev__pyinfra-1679_interface) 1 --bucket heldout` | Not run |
-| 13 | `copier-org__copier-2646` | BEST | `scripts/run-config.sh BEST <(echo copier-org__copier-2646) 1 --bucket heldout` | Not run |
-| 14 | `olofk__fusesoc-776_interface` | BEST | `scripts/run-config.sh BEST <(echo olofk__fusesoc-776_interface) 1 --bucket heldout` | Not run |
-| 15 | `sigma67__ytmusicapi-909_interface` | BEST | `scripts/run-config.sh BEST <(echo sigma67__ytmusicapi-909_interface) 1 --bucket heldout` | Not run |
+| 1 | `nesquena__hermes-webui-330_interface` | A | `scripts/run-config.sh A <(echo nesquena__hermes-webui-330_interface) 1 --bucket heldout` | Infra failure: Gemini per-minute 429 (5 RPM) not retried by Pi (#134) |
+| 2 | `pyinfra-dev__pyinfra-1679_interface` | A | `scripts/run-config.sh A <(echo pyinfra-dev__pyinfra-1679_interface) 1 --bucket heldout` | Not attempted: daily quota of every provider it needs exhausted |
+| 3 | `copier-org__copier-2646` | A | `scripts/run-config.sh A <(echo copier-org__copier-2646) 1 --bucket heldout` | Not attempted: daily quota of every provider it needs exhausted |
+| 4 | `olofk__fusesoc-776_interface` | A | `scripts/run-config.sh A <(echo olofk__fusesoc-776_interface) 1 --bucket heldout` | Not attempted: daily quota of every provider it needs exhausted |
+| 5 | `sigma67__ytmusicapi-909_interface` | A | `scripts/run-config.sh A <(echo sigma67__ytmusicapi-909_interface) 1 --bucket heldout` | Not attempted: daily quota of every provider it needs exhausted |
+| 6 | `nesquena__hermes-webui-330_interface` | B | `scripts/run-config.sh B <(echo nesquena__hermes-webui-330_interface) 1 --bucket heldout` | **Task failure (valid)**, reward 0 |
+| 7 | `pyinfra-dev__pyinfra-1679_interface` | B | `scripts/run-config.sh B <(echo pyinfra-dev__pyinfra-1679_interface) 1 --bucket heldout` | Infra failure: OpenRouter daily quota 429 |
+| 8 | `copier-org__copier-2646` | B | `scripts/run-config.sh B <(echo copier-org__copier-2646) 1 --bucket heldout` | Infra failure: OpenRouter daily quota 429 |
+| 9 | `olofk__fusesoc-776_interface` | B | `scripts/run-config.sh B <(echo olofk__fusesoc-776_interface) 1 --bucket heldout` | Not attempted: daily quota of every provider it needs exhausted |
+| 10 | `sigma67__ytmusicapi-909_interface` | B | `scripts/run-config.sh B <(echo sigma67__ytmusicapi-909_interface) 1 --bucket heldout` | Not attempted: daily quota of every provider it needs exhausted |
+| 11 | `nesquena__hermes-webui-330_interface` | BEST | `scripts/run-config.sh BEST <(echo nesquena__hermes-webui-330_interface) 1 --bucket heldout` | Infra failure: Gemini per-minute token 429 (250k TPM) not retried by Pi (#134) |
+| 12 | `pyinfra-dev__pyinfra-1679_interface` | BEST | `scripts/run-config.sh BEST <(echo pyinfra-dev__pyinfra-1679_interface) 1 --bucket heldout` | Infra failure: Gemini per-minute 429 (5 RPM) not retried by Pi (#134) |
+| 13 | `copier-org__copier-2646` | BEST | `scripts/run-config.sh BEST <(echo copier-org__copier-2646) 1 --bucket heldout` | Infra failure: Gemini daily quota 429 |
+| 14 | `olofk__fusesoc-776_interface` | BEST | `scripts/run-config.sh BEST <(echo olofk__fusesoc-776_interface) 1 --bucket heldout` | Infra failure: Gemini daily quota 429 |
+| 15 | `sigma67__ytmusicapi-909_interface` | BEST | `scripts/run-config.sh BEST <(echo sigma67__ytmusicapi-909_interface) 1 --bucket heldout` | Infra failure: Gemini daily quota 429 |
 
-Status of all 15: **Not run** (Blocked for A and BEST by the Gemini free-tier quota, see section 1 row E-RUN; B has not been started either). Recovery plan: [EVALUATION_RECOVERY.md](EVALUATION_RECOVERY.md). Dry-run check: `scripts/test_run_scripts.py::test_heldout_dry_run_has_15`.
+Status on 12 Dec (frozen commit b484207): **9 attempted, 1 valid result (B/1, task failure), 8 infrastructure failures, 6 not attempted (quota)**; per row below and in [HELDOUT_REPORT.md](HELDOUT_REPORT.md). Recovery plan: [EVALUATION_RECOVERY.md](EVALUATION_RECOVERY.md). Dry-run check: `scripts/test_run_scripts.py::test_heldout_dry_run_has_15`.
 
 
 ## 4. Tests run for this document

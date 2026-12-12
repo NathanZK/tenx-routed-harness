@@ -44,8 +44,10 @@ def row(trial, account, cfg, task):
     elif err:
         if re.search(r"PerDay|per.?day", err, re.I):
             status = "quota-blocked (daily 429)"
+        elif re.search(r"TokensPer\w*Minute", err):
+            status = "infra (per-minute token 429; Pi 1.8.0 does not retry it)"
         elif re.search(r"PerMinute|per.?minute", err, re.I):
-            status = "infra (per-minute 429; Pi 1.8.0 does not retry it)"
+            status = "infra (per-minute request 429; Pi 1.8.0 does not retry it)"
         else:
             status = "infra (provider error)" if not QUOTA.search(err) else "infra (429, limit type not stated)"
     else:

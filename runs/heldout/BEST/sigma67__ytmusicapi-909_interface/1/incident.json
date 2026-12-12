@@ -1,0 +1,65 @@
+{
+ "record": "heldout incident v1 (supplements the collector's run dir)",
+ "task_id": "sigma67__ytmusicapi-909_interface",
+ "heldout_index": 5,
+ "config": "BEST",
+ "attempt": 1,
+ "run_id": "sigma67__ytmusicapi-909_interfac__dtgQaku",
+ "harbor_trial_id": "5ef0e852-d128-4df3-b7db-cfb2c01b823c",
+ "job_name": "heldout-BEST-sigma67__ytmusicapi-909_interface-1",
+ "trial_started_at": "2026-12-12T12:07:50.313097Z",
+ "trial_finished_at": "2026-12-12T12:13:05.639061Z",
+ "agent_started_at": "2026-12-12T12:12:38.120169Z",
+ "agent_finished_at": "2026-12-12T12:13:00.328325Z",
+ "frozen_commit": "b4842076b89339515ad17226407a0d884998ee64",
+ "frozen_tag": "w1-final-frozen (LOCAL ONLY: not on origin at run time)",
+ "config_hashes": {
+  "routing-policy.json_sha256": "7fc4e05586e3b94f1c8568d17fb64b3ad21874fef1e550d82c3f4ea7308c1f52",
+  "plugin_tree": "dbf0e8b23b1461f93d84f560460daedbd99b952d",
+  "pi_tree": "4c9352b44083ed1a9d57b6f1af89a75a78a06464",
+  "run-config.sh_blob": "cfa23909b70e8e4fab253040dbfc066e43221fb0"
+ },
+ "provider_account": "openrouter account 1 (key sha256 418d0f0e) + gemini project 2",
+ "models": {
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "ok": 6,
+   "failed": 0
+  },
+  "google/gemini-4-hydrogen": {
+   "ok": 0,
+   "failed": 1
+  }
+ },
+ "pi_version": "1.8.0",
+ "harbor_agent": "pi",
+ "requests_successful": 6,
+ "requests_failed": 1,
+ "requests_total": 7,
+ "reference_cost_usd_pi_catalogue": 0.0,
+ "reference_cost_usd_published": 0.0111,
+ "reference_cost_basis": "Pi usage per message (input uncached, cacheRead, output incl. reasoning) x plugin/prices.ts reference prices",
+ "paid_cost_usd": 0,
+ "final_http_status": 429,
+ "rate_limit_scope": "daily (RPD)",
+ "retry_hint": "71220s",
+ "quota_id": "GenerateRequestsPerDayPerProjectPerModel",
+ "quota_value": 20,
+ "failure_classification": "infrastructure failure: provider rate limit (daily (RPD)), not a task failure",
+ "outcome": {
+  "reward": 0.0,
+  "passed": false,
+  "source": "harbor result.json",
+  "infra_failure": true
+ },
+ "infra_failure": true,
+ "task_completed": false,
+ "counts_as_valid_evaluation": false,
+ "evidence": {
+  "run_dir": "runs/heldout/BEST/sigma67__ytmusicapi-909_interface/1",
+  "pi_log": "runs/heldout/BEST/sigma67__ytmusicapi-909_interface/1/agent/pi.txt",
+  "raw_job_dir_local_only": "jobs/heldout-BEST-sigma67__ytmusicapi-909_interface-1 (gitignored)"
+ },
+ "provider_error_messages_redacted": [
+  "{\"error\":{\"message\":\"{\\n  \\\"error\\\": {\\n    \\\"code\\\": 429,\\n    \\\"message\\\": \\\"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\\\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\\\nPlease retry in 19"
+ ]
+}
