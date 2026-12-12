@@ -95,6 +95,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
   let rawUsage: any;
   let prevModel: string | null = null, prevEffort: string | null = null;
   let tFirst: number | null = null; // first stream event after route()
+  let nonGoogleServed = false; // a placeholder with no foreign model in the session is a red flag (compat.ts)
   let sigPlaceholders = 0; // placeholders added to the request in flight (compat.ts)
   let pendingRoute = false, compacting = false, warnedGit: string | null = null;
   // Cache and price state (#54), by tier. Tiers missing from the pinned price table get no estimate.
@@ -195,7 +196,8 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
   on("before_provider_request", (event: any) => {
     const r = addSigPlaceholders(event.payload);
     if (!r) return undefined;
-    sigPlaceholders += r.count;
+    sigPlaceholders = r.count; // per request: a retry replaces, not adds
+    if (!nonGoogleServed) log("WARN", `seq ${last?.seq}: ${r.count} thought-signature placeholder(s) added but no non-Google model has served this session`);
     return r.payload;
   });
   on("session_before_compact", () => { compacting = true; });
@@ -205,6 +207,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     if (m.role !== "assistant") return;
     // a request not preceded by route() is never a normal call; a `direct` request (05) never feeds cache, output or latency history
     const kind = compacting ? "compaction" : !pendingRoute ? "unrouted" : last?.reason === "direct" ? "direct" : "call";
+    if (m.provider && !String(m.provider).startsWith("google")) nonGoogleServed = true;
     const failed = m.stopReason === "error" || !!m.errorMessage;
     const tier = last?.chosen.tier ?? prevTier, ref = tier ? pool[tier]?.reference : undefined, u = m.usage; // the tier this request was routed to (a direct one leaves prevTier alone)
     let norm = failed ? null : normalise(rawUsage), source = "provider";
@@ -331,6 +334,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
       const decision = decide(policy, input);
       const policy_ms = performance.now() - tp;
       const chosen = decision.model_id;
+      if (!chosen.startsWith("google/")) nonGoogleServed = true;
       const slash = chosen.indexOf("/");
       const model = ctx.modelRegistry.find(chosen.slice(0, slash), chosen.slice(slash + 1));
       if (!model) { // look up first: a failed request must not advance the tier history

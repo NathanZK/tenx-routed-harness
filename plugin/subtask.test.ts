@@ -173,7 +173,7 @@ test("depth is 1: a child (ROUTER_LEVEL=subtask) registers no subtask tool", () 
 
 test("the plugin registers no handler that edits the context; the only request handler is the compat shim (compat.test.ts)", () => {
   const names = setup().handlerNames();
-  assert.ok(!names.includes("context"));
+  for (const n of ["context", "context_with_system"]) assert.ok(!names.includes(n), n);
   assert.ok(names.includes("message_end"));
 });
 

@@ -6,7 +6,7 @@ Model routing inside Pi 1.8.0, as a plugin (`plugin/`). Pool: strong `google/gem
 
 | Level | Context the work gets | Cost shape |
 |---|---|---|
-| Between calls (`plugin/index.ts`, Pi virtual model `router/auto`) | Pi's full history, unchanged (the one request edit is the Gemini signature placeholder, D28: `plugin/compat.ts`; no context hook) | Stay: cached prefix at the read rate. Switch: the whole prefix again, uncached |
+| Between calls (`plugin/index.ts`, Pi virtual model `router/auto`) | Pi's full history, unchanged (the one request edit is the Gemini signature placeholder, D28: `plugin/compat.ts`, Google native `contents` only, adds no content; evidence `evidence/live-validation/t3-routed/`, `t6-routed-oai/` failing, `t7-placeholder-probe/`, `t9-routed-production/` passing; no context hook) | Stay: cached prefix at the read rate. Switch: the whole prefix again, uncached |
 | Sub-task (`plugin/subtask.ts`, tool `subtask`) | Fresh process: system prompt, tools and a written six-section spec (GOAL, FILES, FACTS, CONSTRAINTS, DONE WHEN, RETURN). Never the history | Always a cold cache, so the cheapest moment to choose a tier. The child runs `router/auto`, so its calls pass the same engine and policy; a parent floor arrives as `INHERITED` |
 
 Depth is 1. The parent chooses whether to call `subtask`; its call rate is unknown until real runs (KNOWN_GAPS.md).

@@ -43,7 +43,7 @@ call by call with the server that got the request and Pi's `message_end` provide
 (`FINDINGS.md`, both methods) and, with the real plugin and its policy making the switch, `evidence/harbor-routed/` and
 `runs/smoke/stub-routed/harbor-routed/1/router/` (E11 in EXPERIMENTS.md). Also observed: `-m router/auto` is accepted by Harbor's `pi` adapter without a
 key (never pass `--base-url`), mounted `models.json` and `settings.json` are honoured, `reasoning_content` is replayed only to the
-model that produced it, and compaction fires (E12). **Gemini/OpenAI replay verified live:** switching mid-turn from OpenRouter to Gemini 4 Hydrogen fails with 400 "missing a thought_signature" because Pi (`pi-ai` `google-shared.js`, 1.8.0 and 1.10.0) drops foreign signatures; the plugin's `before_provider_request` placeholder fixes it (D28, `evidence/live-validation/t7-placeholder-probe/`). **Not verified:** tool-call id rewriting, cache effects of a switch; those are in the owner's live runbook.
+model that produced it, and compaction fires (E12). **Gemini/OpenAI replay verified live:** switching mid-turn from OpenRouter to Gemini 4 Hydrogen fails with 400 "missing a thought_signature" because Pi (`pi-ai` `google-shared.js`, 1.8.0 and 1.10.0) drops foreign signatures; the plugin's `before_provider_request` placeholder fixes it (D28; failure `evidence/live-validation/t3-routed/`, `t6-routed-oai/`; success `t7-placeholder-probe/`, `t9-routed-production/`; native Google `contents` transport only). **Not verified:** tool-call id rewriting, cache effects of a switch; those are in the owner's live runbook.
 
 ## Context and compaction
 
