@@ -1,0 +1,16 @@
+config,task,status,score,wall,calls,switches,cache,dec_s,cost_u,cost_c,cost_o,cost_ref,reprice,paid,sources
+A,nesquena__hermes-webui-330_interface,infra failure: last assistant message ended in error,,,,,,,,,,,,,runs/heldout/A/nesquena__hermes-webui-330_interface/1/result.json
+A,pyinfra-dev__pyinfra-1679_interface,not run,,,,,,,,,,,,,
+A,copier-org__copier-2646,not run,,,,,,,,,,,,,
+A,olofk__fusesoc-776_interface,not run,,,,,,,,,,,,,
+A,sigma67__ytmusicapi-909_interface,not run,,,,,,,,,,,,,
+B,nesquena__hermes-webui-330_interface,fail (reward 0),0.0,544.486962,,,0.93013953671967,,0.050971199999999994,0.13572863999999998,0.0169128,0.20361263999999998,0.5302218000000001,0.0,runs/heldout/B/nesquena__hermes-webui-330_interface/1/result.json
+B,pyinfra-dev__pyinfra-1679_interface,infra failure: last assistant message ended in error,,,,,,,,,,,,,runs/heldout/B/pyinfra-dev__pyinfra-1679_interface/1/result.json
+B,copier-org__copier-2646,infra failure: last assistant message ended in error,,,,,,,,,,,,,runs/heldout/B/copier-org__copier-2646/1/result.json
+B,olofk__fusesoc-776_interface,not run,,,,,,,,,,,,,
+B,sigma67__ytmusicapi-909_interface,not run,,,,,,,,,,,,,
+BEST,nesquena__hermes-webui-330_interface,infra failure: last assistant message ended in error,,,,,,,,,,,,,runs/heldout/BEST/nesquena__hermes-webui-330_interface/1/result.json;traces/heldout/BEST/nesquena__hermes-webui-330_interface/1.jsonl
+BEST,pyinfra-dev__pyinfra-1679_interface,infra failure: last assistant message ended in error,,,,,,,,,,,,,runs/heldout/BEST/pyinfra-dev__pyinfra-1679_interface/1/result.json;traces/heldout/BEST/pyinfra-dev__pyinfra-1679_interface/1.jsonl
+BEST,copier-org__copier-2646,infra failure: last assistant message ended in error,,,,,,,,,,,,,runs/heldout/BEST/copier-org__copier-2646/1/result.json;traces/heldout/BEST/copier-org__copier-2646/1.jsonl
+BEST,olofk__fusesoc-776_interface,infra failure: last assistant message ended in error,,,,,,,,,,,,,runs/heldout/BEST/olofk__fusesoc-776_interface/1/result.json;traces/heldout/BEST/olofk__fusesoc-776_interface/1.jsonl
+BEST,sigma67__ytmusicapi-909_interface,infra failure: last assistant message ended in error,,,,,,,,,,,,,runs/heldout/BEST/sigma67__ytmusicapi-909_interface/1/result.json;traces/heldout/BEST/sigma67__ytmusicapi-909_interface/1.jsonl

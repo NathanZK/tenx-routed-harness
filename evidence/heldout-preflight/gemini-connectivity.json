@@ -1,0 +1,26 @@
+{
+ "at_utc": "2026-12-12T11:15:50",
+ "model": "gemini-4-hydrogen",
+ "requests_used": 1,
+ "text": "OK",
+ "usage": {
+  "promptTokenCount": 41,
+  "candidatesTokenCount": 2,
+  "totalTokenCount": 73,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 41
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 2
+   }
+  ],
+  "thoughtsTokenCount": 30,
+  "serviceTier": "standard"
+ },
+ "modelVersion": "gemini-4-hydrogen"
+}

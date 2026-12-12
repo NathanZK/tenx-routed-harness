@@ -1,0 +1,157 @@
+{
+    "schema_version": 1,
+    "id": "9040ece0-7c03-4c25-ab9e-ab1178207cea",
+    "task_name": "swe-rebench/nesquena__hermes-webui-330_interface",
+    "trial_name": "nesquena__hermes-webui-330_inter__5rrhSmk",
+    "trial_uri": "file:///Users/nathankebede/Desktop/tenxStory/routed-harness/jobs/heldout-A-nesquena__hermes-webui-330_interface-1/nesquena__hermes-webui-330_inter__5rrhSmk",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "nesquena__hermes-webui-330_interface",
+        "ref": "sha256:32fa6f55229e4a29a0ce24d823a9f7b21340d731031334428d730be44b668444"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "dcfc40e1088b04ac60781a040226322d983ce08a1877172c9a1f602b512998c5",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/nesquena__hermes-webui-330_interface",
+            "ref": "sha256:32fa6f55229e4a29a0ce24d823a9f7b21340d731031334428d730be44b668444",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "nesquena__hermes-webui-330_inter__5rrhSmk",
+        "trials_dir": "jobs/heldout-A-nesquena__hermes-webui-330_interface-1",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "google/gemini-4-hydrogen",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "env": {
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}",
+                "XDG_CONFIG_HOME": ""
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": [
+                {
+                    "type": "bind",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/pi/settings.json",
+                    "target": "/root/.pi/agent/settings.json",
+                    "read_only": true
+                },
+                {
+                    "type": "bind",
+                    "source": "/Users/nathankebede/Desktop/tenxStory/routed-harness/pi/models.json",
+                    "target": "/root/.pi/agent/models.json",
+                    "read_only": true
+                }
+            ],
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "87185a31-10d7-4d3f-a558-b5eba7f567a3",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "google/gemini-4-hydrogen",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 38507,
+        "n_cache_tokens": 12937,
+        "n_output_tokens": 457,
+        "cost_usd": 0.042752775,
+        "model_usage": {
+            "google/gemini-4-hydrogen": {
+                "n_input_tokens": 38507,
+                "n_cache_tokens": 12937,
+                "n_output_tokens": 457,
+                "cost_usd": 0.04275277500000001
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-12T11:16:07.559097Z",
+    "finished_at": "2026-12-12T11:23:33.979666Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T11:16:07.644905Z",
+        "finished_at": "2026-12-12T11:20:57.835731Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T11:20:57.836647Z",
+        "finished_at": "2026-12-12T11:22:51.878330Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T11:22:51.882662Z",
+        "finished_at": "2026-12-12T11:23:28.237605Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-12T11:23:28.476422Z",
+        "finished_at": "2026-12-12T11:23:30.446557Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

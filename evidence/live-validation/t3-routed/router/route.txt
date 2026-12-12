@@ -1,0 +1,3 @@
+#1 started on Nemotron 3 Ultra 550b A55b (medium): decided by ENGINE: engine 'rules' suggested the cheap tier at 0.60 confidence; no rule objected.
+#2 stayed on Nemotron 3 Ultra 550b A55b (medium): decided by ENGINE: engine 'rules' suggested the cheap tier at 0.60 confidence; no rule objected. Staying est. $0.0009; switching est. $0.0081 (cache cold), a switch would never pay back.
+#3 switched to Gemini 4 Hydrogen (medium): raised to Gemini 4 Hydrogen by M1: earlier edit to src/payments/charge.py. Staying est. $0.0015; switching est. $0.0085 (cache cold), a switch would never pay back.

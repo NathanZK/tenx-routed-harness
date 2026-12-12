@@ -263,6 +263,16 @@ def render(root, bucket, cfgs, tasks, title, out_dir):
     n = len(tasks)
     if n <= 10:
         L += ["", f"**With n = {n} tasks no pass-rate claim is possible.** A difference in pass rate between configurations cannot be told from chance; the intervals above are shown for completeness, not as evidence of equality or of a drop.", ""]
+    if bucket == "heldout":  # the brief's other required tables: say plainly when they do not exist, never leave them silent
+        root_p = pathlib.Path(root)
+        tuning = sorted(p.name for p in (root_p / "runs/tuning").glob("*") if p.is_dir())
+        injected = sorted(p for p in (root_p / "runs/smoke/BEST").glob("*") if p.is_dir())  # scripts/run-injection.sh collects here
+        L += ["## Other required results", "",
+              "- **Tuning-set table** (A and BEST at least 3x per tuning task, B, D, E once, F on 10): " +
+              (f"runs exist for {', '.join(tuning)}; see `python3 scripts/analyze.py --tuning`." if tuning else "**not produced: no tuning run exists** (`runs/tuning/` is empty)."),
+              "- **Injection test on at least 5 tasks:** " +
+              (f"{len(injected)} task dirs under `runs/smoke/BEST/` (from `scripts/run-injection.sh`); check them with `scripts/check_minimums.py`." if injected else "**not produced: no live injection run exists** (only the in-process `plugin/injection.test.ts`)."),
+              ""]
     out_dir = pathlib.Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / f"{bucket}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)

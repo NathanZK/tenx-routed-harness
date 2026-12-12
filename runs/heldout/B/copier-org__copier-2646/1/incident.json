@@ -1,0 +1,65 @@
+{
+ "record": "heldout incident v1 (supplements the collector's run dir)",
+ "task_id": "copier-org__copier-2646",
+ "heldout_index": 3,
+ "config": "B",
+ "attempt": 1,
+ "run_id": "copier-org__copier-2646__mch329W",
+ "harbor_trial_id": "20410dee-653d-4ee6-b357-d21a88f8f299",
+ "job_name": "heldout-B-copier-org__copier-2646-1",
+ "trial_started_at": "2026-12-12T12:13:49.404627Z",
+ "trial_finished_at": "2026-12-12T12:16:43.123347Z",
+ "agent_started_at": "2026-12-12T12:15:24.713371Z",
+ "agent_finished_at": "2026-12-12T12:16:11.261512Z",
+ "frozen_commit": "b4842076b89339515ad17226407a0d884998ee64",
+ "frozen_tag": "w1-final-frozen (LOCAL ONLY: not on origin at run time)",
+ "config_hashes": {
+  "routing-policy.json_sha256": "7fc4e05586e3b94f1c8568d17fb64b3ad21874fef1e550d82c3f4ea7308c1f52",
+  "plugin_tree": "dbf0e8b23b1461f93d84f560460daedbd99b952d",
+  "pi_tree": "4c9352b44083ed1a9d57b6f1af89a75a78a06464",
+  "run-config.sh_blob": "cfa23909b70e8e4fab253040dbfc066e43221fb0"
+ },
+ "provider_account": "openrouter account 1 (key sha256 418d0f0e)",
+ "models": {
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "ok": 8,
+   "failed": 5
+  }
+ },
+ "pi_version": "1.8.0",
+ "harbor_agent": "pi",
+ "requests_successful": 8,
+ "requests_failed": 5,
+ "requests_total": 13,
+ "reference_cost_usd_pi_catalogue": 0.0,
+ "reference_cost_usd_published": 0.0182,
+ "reference_cost_basis": "Pi usage per message (input uncached, cacheRead, output incl. reasoning) x plugin/prices.ts reference prices",
+ "paid_cost_usd": 0,
+ "final_http_status": 429,
+ "rate_limit_scope": "daily (RPD)",
+ "retry_hint": null,
+ "quota_id": null,
+ "quota_value": null,
+ "failure_classification": "infrastructure failure: provider rate limit (daily (RPD)), not a task failure",
+ "outcome": {
+  "reward": 0.0,
+  "passed": false,
+  "source": "harbor result.json",
+  "infra_failure": true
+ },
+ "infra_failure": true,
+ "task_completed": false,
+ "counts_as_valid_evaluation": false,
+ "evidence": {
+  "run_dir": "runs/heldout/B/copier-org__copier-2646/1",
+  "pi_log": "runs/heldout/B/copier-org__copier-2646/1/agent/pi.txt",
+  "raw_job_dir_local_only": "jobs/heldout-B-copier-org__copier-2646-1 (gitignored)"
+ },
+ "provider_error_messages_redacted": [
+  "429: {\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797120000000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}}",
+  "429: {\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797120000000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}}",
+  "429: {\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797120000000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}}",
+  "429: {\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797120000000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}}",
+  "429: {\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797120000000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}}"
+ ]
+}

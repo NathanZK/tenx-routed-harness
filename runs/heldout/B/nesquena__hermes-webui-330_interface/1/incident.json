@@ -1,0 +1,63 @@
+{
+ "record": "heldout incident v1 (supplements the collector's run dir)",
+ "task_id": "nesquena__hermes-webui-330_interface",
+ "heldout_index": 1,
+ "config": "B",
+ "attempt": 1,
+ "run_id": "nesquena__hermes-webui-330_inter__DvyoEKB",
+ "harbor_trial_id": "21513c49-f02d-4d4c-b529-ff6b82ca3d37",
+ "job_name": "heldout-B-nesquena__hermes-webui-330_interface-1",
+ "trial_started_at": "2026-12-12T11:24:51.431564Z",
+ "trial_finished_at": "2026-12-12T11:33:55.918526Z",
+ "agent_started_at": "2026-12-12T11:26:41.284960Z",
+ "agent_finished_at": "2026-12-12T11:33:50.152618Z",
+ "frozen_commit": "b4842076b89339515ad17226407a0d884998ee64",
+ "frozen_tag": "w1-final-frozen (LOCAL ONLY: not on origin at run time)",
+ "config_hashes": {
+  "routing-policy.json_sha256": "7fc4e05586e3b94f1c8568d17fb64b3ad21874fef1e550d82c3f4ea7308c1f52",
+  "plugin_tree": "dbf0e8b23b1461f93d84f560460daedbd99b952d",
+  "pi_tree": "4c9352b44083ed1a9d57b6f1af89a75a78a06464",
+  "run-config.sh_blob": "cfa23909b70e8e4fab253040dbfc066e43221fb0"
+ },
+ "provider_account": "openrouter account 2 (key sha256 fe6d3b52)",
+ "models": {
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "ok": 41,
+   "failed": 4
+  }
+ },
+ "pi_version": "1.8.0",
+ "harbor_agent": "pi",
+ "requests_successful": 41,
+ "requests_failed": 4,
+ "requests_total": 45,
+ "reference_cost_usd_pi_catalogue": 0.0,
+ "reference_cost_usd_published": 0.2036,
+ "reference_cost_basis": "Pi usage per message (input uncached, cacheRead, output incl. reasoning) x plugin/prices.ts reference prices",
+ "paid_cost_usd": 0,
+ "final_http_status": null,
+ "rate_limit_scope": null,
+ "retry_hint": null,
+ "quota_id": null,
+ "quota_value": null,
+ "failure_classification": "task result (agent finished; verifier reward recorded)",
+ "outcome": {
+  "reward": 0.0,
+  "passed": false,
+  "source": "harbor result.json"
+ },
+ "infra_failure": false,
+ "task_completed": false,
+ "counts_as_valid_evaluation": true,
+ "evidence": {
+  "run_dir": "runs/heldout/B/nesquena__hermes-webui-330_interface/1",
+  "pi_log": "runs/heldout/B/nesquena__hermes-webui-330_interface/1/agent/pi.txt",
+  "raw_job_dir_local_only": "jobs/heldout-B-nesquena__hermes-webui-330_interface-1 (gitignored)"
+ },
+ "provider_error_messages_redacted": [
+  "502: {\"message\":\"Provider returned error\",\"code\":502,\"metadata\":{\"raw\":\"error code: 502\\n\",\"provider_name\":\"Nvidia\",\"is_byok\":false}}\nerror code: 502\n",
+  "502: {\"message\":\"Provider returned error\",\"code\":502,\"metadata\":{\"raw\":\"error code: 502\\n\",\"provider_name\":\"Nvidia\",\"is_byok\":false}}\nerror code: 502\n",
+  "502: {\"message\":\"Provider returned error\",\"code\":502,\"metadata\":{\"raw\":\"error code: 502\\n\",\"provider_name\":\"Nvidia\",\"is_byok\":false}}\nerror code: 502\n",
+  "502: {\"message\":\"Provider returned error\",\"code\":502,\"metadata\":{\"raw\":\"error code: 502\\n\",\"provider_name\":\"Nvidia\",\"is_byok\":false}}\nerror code: 502\n"
+ ]
+}

@@ -1,5 +1,16 @@
 # Post-merge runbook (owner steps)
 
+> **What happened, 12 December 2026.**
+> - Step B live checks: done. See [LIVE_VALIDATION.md](LIVE_VALIDATION.md).
+> - Step C: one A pilot, which hit the quota.
+> - Step D: no tuning was run (free-tier quota, [EVALUATION_RECOVERY.md](EVALUATION_RECOVERY.md)).
+> - The freeze tag is `w1-final-frozen` (b484207), not `w1-frozen` as in step D5. It was created after the draw.
+> - Step E: 9 of the 15 held-out combinations were attempted, one at a time through `scripts/run-config.sh`, in a quota-driven order. Outcome: 1 valid result, 8 infrastructure failures, 6 not attempted. See [HELDOUT_REPORT.md](HELDOUT_REPORT.md).
+> - A/1 and B/1 were collected by `scripts/collect_redacted.py`, because the task repository contains a key-shaped placeholder.
+> - Step F: done in MEMO, CLAIMS, FAILURES, COMPLIANCE and KNOWN_GAPS.
+>
+> The steps below are kept as written, as the plan for a rerun with enough quota.
+
 Everything below needs your keys and free quota, so none of it was run by the implementer. Run the steps in order. A step marked
 **QUOTA** spends free-tier calls. Held-out numbers come only from step E; nothing here is filled in for you. Pi flags are from the
 Pi 1.8.0 `docs/cli.md`; check with `pi --help` if one is rejected.

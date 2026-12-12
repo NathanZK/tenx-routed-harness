@@ -43,7 +43,7 @@
     "usage": {
       "type": ["object", "null"],
       "required": ["kind", "input_uncached", "input_cached", "cache_write", "output", "reasoning", "provider_raw", "latency_ms", "ttfb_ms", "cost_paid_usd", "cost_ref_usd"],
-      "properties": { "kind": { "enum": ["call", "direct", "compaction", "unrouted", "subtask"] }, "latency_ms": { "type": ["number", "null"] }, "cost_ref_usd": { "type": "number" } }
+      "properties": { "kind": { "enum": ["call", "direct", "compaction", "unrouted", "subtask"] }, "latency_ms": { "type": ["number", "null"] }, "ttfb_ms": { "type": ["number", "null"] }, "compat": { "type": "object", "additionalProperties": false, "properties": { "sig_placeholders": { "type": "integer", "minimum": 1 } } }, "cost_ref_usd": { "type": "number" } }
     },
     "usage_missing_reason": { "type": ["string", "null"] },
     "usage_error": { "type": ["string", "null"] },

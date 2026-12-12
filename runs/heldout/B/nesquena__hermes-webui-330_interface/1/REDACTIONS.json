@@ -1,0 +1,36 @@
+{
+ "raw_job_dir": "jobs/heldout-B-nesquena__hermes-webui-330_interface-1",
+ "rule": "AIza*|sk-or-* -> [REDACTED-KEYLIKE]; none matched our own keys",
+ "redacted": [
+  {
+   "file": "nesquena__hermes-webui-330_inter__DvyoEKB/agent/trajectory.json",
+   "count": 12,
+   "lengths": [
+    10,
+    13,
+    22,
+    24
+   ]
+  },
+  {
+   "file": "nesquena__hermes-webui-330_inter__DvyoEKB/agent/pi.txt",
+   "count": 58,
+   "lengths": [
+    10,
+    13,
+    22,
+    24
+   ]
+  },
+  {
+   "file": "nesquena__hermes-webui-330_inter__DvyoEKB/agent/pi/sessions/2026-12-12T11-26-43-285Z_01a26a01-5a53-73ae-8bba-cd4afe48ce77.jsonl",
+   "count": 12,
+   "lengths": [
+    10,
+    13,
+    22,
+    24
+   ]
+  }
+ ]
+}
