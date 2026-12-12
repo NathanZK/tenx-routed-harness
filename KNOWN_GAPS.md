@@ -142,7 +142,7 @@ Still open:
 - **Cross-provider thought-signature failure** (Gemini 400 after a mid-turn switch from Nemotron; t3, t5, t6); fixed by the D28 placeholder. It is the one request edit outside sub-tasks and may be judged a violation of the context-integrity rubric line (COMPLIANCE.md R5b). Its quality and cache effects are unmeasured. Gemini-to-Nemotron replay and tool-call id rewriting across providers are unverified.
 - **Not validated live:** compaction on a real provider; the sub-task child process; interactive `/route` and `/route off`; cache ttl; effort `high` and `off`; D, E, F and B on any task; step-down and signal-driven step-up (t9's step-up was the M1 floor); the estimate error over a real session; the live injection test.
 - **Observed but not a plugin bug:** a Nemotron upstream 502 (t6) was retried by Pi and the session continued; Pi's `usage.output` includes reasoning (the plugin splits it).
-- **The frozen tag `w1-final-frozen` (b484207) was created after the draw and was local only when the held-out runs were made**; plugin and policy changed on 12 December (D28). Whether the held-out runs count is the programme's decision (#130).
+- **The frozen tag `w1-final-frozen` (b484207) was created after the draw and was local only when the held-out runs were made** (pushed unchanged at about 12:22 UTC, after them); plugin and policy changed on 12 December (D28). Whether the held-out runs count is the programme's decision (#130).
 
 ## Held-out runs (12 December 2026; [HELDOUT_REPORT.md](HELDOUT_REPORT.md))
 
