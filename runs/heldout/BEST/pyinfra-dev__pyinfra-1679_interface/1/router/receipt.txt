@@ -1,0 +1,3 @@
+Receipt: 15 calls, 1 switches. Mix: Nemotron 3 Ultra 550b A55b 6 calls, Gemini 4 Hydrogen 9 calls.
+Cost: paid $0.0000, reference $0.0592. Cache hit rate: 56% (1 call(s) with no usage are excluded).
+Staying pinned to Gemini 4 Hydrogen would have cost about $0.0475 (ESTIMATE: same tokens repriced at Gemini 4 Hydrogen; assumes the same calls and cache hits).
