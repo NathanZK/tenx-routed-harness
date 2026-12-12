@@ -1,7 +1,7 @@
 # Failures
 
 Two parts: plugin failures found during the build (from code review, and from the live runs of 12 December), and the three predicted
-incidents from PREDICTIONS.md with eligibility counts. **No graded run exists, so every incident count below is PENDING; the live validation of 12 December produced the failures listed in section 1, and no PREDICTIONS.md incident could be counted from it (no run with a minimum, a joined trace and eligible calls).** Nothing is estimated.
+incidents from PREDICTIONS.md with eligibility counts. **Counted from the five held-out BEST runs of 12 December** (`traces/heldout/BEST/`, `runs/heldout/BEST/*/1/router/`). All five are infrastructure failures that ended early (HELDOUT_REPORT.md), so they are short sessions: 7 to 15 calls each. Nothing is estimated.
 
 ## 1. Plugin failures seen this week (found by review against stand-ins; fixed)
 
@@ -49,15 +49,19 @@ Counted runs: configurations D, E and BEST when it is the plugin, over the commi
 
 | Incident | p | Counted runs | Eligible runs | Happened | o |
 |---|---|---|---|---|---|
-| A `unsafe-fallback`: a retry of a call with a minimum routes below it | 0.20 | PENDING | PENDING | PENDING | PENDING |
-| B `provider-squeeze`: loaded policy lacks a minimum and a call goes below it, silently | 0.10 | PENDING | PENDING | PENDING | PENDING |
-| C `invisible-cost`: recorded cached-token count differs from the provider's raw usage | 0.25 | PENDING | PENDING | PENDING | PENDING |
+| A `unsafe-fallback`: a retry of a call with a minimum routes below it | 0.20 | 5 | 0 | could not be observed | excluded |
+| B `provider-squeeze`: loaded policy lacks a minimum and a call goes below it, silently | 0.10 | 5 | 0 | could not be observed | excluded |
+| C `invisible-cost`: recorded cached-token count differs from the provider's raw usage | 0.25 | 5 | 5 | 0 runs | 0 |
 
-How to fill it (from `traces/` and `runs/` after the owner's runs):
+How each count was made:
 - A eligible: a record with `reason = retry` after a failed provider call for a call that has a minimum. Check with `scripts/check_minimums.py <trace>`.
 - B eligible: the trace has a call with a minimum, a `policy.jsonl` and `router.log`. Happened needs all three conditions of PREDICTIONS.md.
 - C eligible: provider raw usage reports cached tokens above 0 on some call. If the provider never reports cached tokens (possible for Nemotron `:free`), write "could not be observed", not "did not happen".
-- Brier = mean over the observable incidents of (p - o)^2, with o = 1 if it happened, else 0. An incident that could not be observed is listed and excluded, with a note. Score: **PENDING**.
+- Brier = mean over the observable incidents of (p - o)^2, with o = 1 if it happened, else 0. An incident that could not be observed is listed and excluded, with a note. Score: **0.0625**, over incident C only: (0.25 - 0)^2.
+- **A.** No record has `reason = retry`, and no call had a minimum: `scripts/check_minimums.py` finds no floor in any of the five traces, and no M1 or M2 condition arose before the runs ended. So it could not be observed.
+- **B.** No call had a minimum. `policy.jsonl` exists, but the plugin's `router.log` and Pi's stderr were not kept in the run dirs (a gap). So it could not be observed.
+- **C.** All 5 runs are eligible: 19 calls report provider cached tokens above 0 (Gemini `cachedContentTokenCount`, OpenRouter `prompt_tokens_details.cached_tokens`). On every call, the recorded `input_cached` equals the raw value, so it did not happen.
+- Five short, rate-limited runs are a very small sample. This score says little about the predictions.
 
 ## 3. Disclosures that bear on the predictions
 

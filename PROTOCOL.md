@@ -31,3 +31,9 @@ pilots first.
 
 | Date | Config | Task | Rerun # | Reason |
 |---|---|---|---|---|
+| — | — | — | — | **No reruns were made.** Every infrastructure failure on 12 Dec was a 429. The next quota day for both providers (OpenRouter 00:00 UTC, Gemini 08:00 UTC, 13 Dec) falls after the 21:00 UTC deadline. |
+
+**Departures from this protocol on 12 Dec (disclosed in HELDOUT_REPORT.md §7):**
+- Runs were launched one combination at a time, in a quota-driven order, not in `run-heldout.sh`'s A → B → BEST order.
+- BEST/4 and BEST/5 were launched after Gemini's daily 429 had been confirmed. That broke the "stop that provider for the day" rule.
+- "Calls per task" in the quota table is now partly measured: B/1, a complete run, took 45 calls. Every other run was cut short.
