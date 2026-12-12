@@ -9,6 +9,7 @@
 // write itself restores from it. Evidence from tool calls after the last route() of a killed process is re-found
 // through git (diff against the restored start sha), not from state. `direct` requests get no state and change nothing.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { addSigPlaceholders } from "./compat.ts";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join, relative, resolve } from "node:path";
@@ -94,6 +95,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
   let rawUsage: any;
   let prevModel: string | null = null, prevEffort: string | null = null;
   let tFirst: number | null = null; // first stream event after route()
+  let sigPlaceholders = 0; // placeholders added to the request in flight (compat.ts)
   let pendingRoute = false, compacting = false, warnedGit: string | null = null;
   // Cache and price state (#54), by tier. Tiers missing from the pinned price table get no estimate.
   let caches: Record<string, ModelCache> = Object.fromEntries(policy.tier_order.map((t) => [t, fresh()]));
@@ -190,6 +192,12 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     tFirst ??= now();
     rawUsage = extractRaw(event.data) ?? rawUsage; // keep the final one
   });
+  on("before_provider_request", (event: any) => {
+    const r = addSigPlaceholders(event.payload);
+    if (!r) return undefined;
+    sigPlaceholders += r.count;
+    return r.payload;
+  });
   on("session_before_compact", () => { compacting = true; });
   on("session_compact_failed", () => { compacting = false; });
   on("message_end", (event: any) => {
@@ -209,7 +217,8 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
     if (norm && (kind === "call" || kind === "direct")) usageBySeq.set(last?.seq, { kind, ...norm, cost_paid_usd: paidCost(rawUsage), cost_ref_usd: ref ? refCost(ref, norm) : 0 });
     write("usage.jsonl", {
       schema: "usage.v2", seq: last?.seq ?? null, model: `${m.provider}/${m.model}`, response_id: m.responseId ?? null,
-      usage: norm && { kind, ...norm, source, provider_raw: rawUsage ?? null, latency_ms: t - routedAt, ttfb_ms: tFirst === null ? null : tFirst - routedAt,
+      usage: norm && { kind, ...norm, source, provider_raw: rawUsage ?? null, latency_ms: pendingRoute ? t - routedAt : null, ttfb_ms: pendingRoute && tFirst !== null ? tFirst - routedAt : null, // no route start for an unrouted request
+        ...(sigPlaceholders ? { compat: { sig_placeholders: sigPlaceholders } } : {}),
         cost_paid_usd: paidCost(rawUsage), cost_ref_usd: ref ? refCost(ref, norm) : 0 },
       usage_missing_reason: norm ? null : failed ? "request failed" : "no usage reported",
       usage_error: failed ? String(m.errorMessage ?? m.stopReason) : null,
@@ -224,7 +233,7 @@ export function build(pi: any, opts: { env?: Record<string, string | undefined>;
       }
     }
     if (tier && kind === "call" && !failed) (latencies[tier] ??= []).push((t - routedAt) / 1000);
-    rawUsage = undefined; tFirst = null; pendingRoute = false;
+    rawUsage = undefined; tFirst = null; pendingRoute = false; sigPlaceholders = 0;
   });
 
   // Receipt at agent_settled (Pi's final boundary), again at session_shutdown if none was written. Also /route text as route.txt.

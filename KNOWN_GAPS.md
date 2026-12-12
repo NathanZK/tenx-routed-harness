@@ -143,3 +143,5 @@ Still open:
 - The agent chooses whether to call `subtask`; the call rate is unknown until a real run.
 - The child is a routed process (`--model router/auto`), but only through a fake spawner that runs the plugin in-process: no real `pi` child was started, so `--model router/auto` with `-e` in a child, the shared trace files under concurrent appends, and whether a user-global install of the plugin loads twice in the child are unchecked.
 - The sub-task estimate assumes 600 output tokens and the parent's first-call prompt as the base request; its error is measured only when the child's calls all have usage.
+
+- **Gemini thought-signature placeholder (D28):** the plugin edits one field of unsigned `functionCall` parts in Google payloads, because Pi drops foreign signatures and Gemini 400s without one. Google warns this may degrade those calls; the effect on quality is unmeasured. Not a request rewrite otherwise. Remove when Pi keeps foreign signatures.

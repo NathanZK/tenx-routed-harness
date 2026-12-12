@@ -6,7 +6,7 @@ Model routing inside Pi 1.8.0, as a plugin (`plugin/`). Pool: strong `google/gem
 
 | Level | Context the work gets | Cost shape |
 |---|---|---|
-| Between calls (`plugin/index.ts`, Pi virtual model `router/auto`) | Pi's full history, unchanged (the plugin registers no hook that edits a request or context) | Stay: cached prefix at the read rate. Switch: the whole prefix again, uncached |
+| Between calls (`plugin/index.ts`, Pi virtual model `router/auto`) | Pi's full history, unchanged (the one request edit is the Gemini signature placeholder, D28: `plugin/compat.ts`; no context hook) | Stay: cached prefix at the read rate. Switch: the whole prefix again, uncached |
 | Sub-task (`plugin/subtask.ts`, tool `subtask`) | Fresh process: system prompt, tools and a written six-section spec (GOAL, FILES, FACTS, CONSTRAINTS, DONE WHEN, RETURN). Never the history | Always a cold cache, so the cheapest moment to choose a tier. The child runs `router/auto`, so its calls pass the same engine and policy; a parent floor arrives as `INHERITED` |
 
 Depth is 1. The parent chooses whether to call `subtask`; its call rate is unknown until real runs (KNOWN_GAPS.md).
@@ -31,7 +31,7 @@ Every record carries the estimate; usage afterward (cached, uncached, output, re
 
 ## What a switch loses, and compaction (R5)
 
-Observed with stand-ins (`evidence/switch-test/FINDINGS.md`): a switch takes effect at the next call; reasoning content is replayed only to the model that produced it and dropped for the other; tool-call ids are kept. Source-read (PI_INTEGRATION.md): other models' thinking blocks are dropped, ids rewritten per provider, errored turns omitted. A Hydrogen effort change busts its cache (flagged `effort_change`). Compaction is an extra summariser call, and `session_compact` sets every cache cold (`cache_reset: compaction`; `plugin/plugin.test.ts`). Gemini thought signatures and Gemini-to-OpenRouter replay on real providers are **not verified** (RUNBOOK B5).
+Observed with stand-ins (`evidence/switch-test/FINDINGS.md`): a switch takes effect at the next call; reasoning content is replayed only to the model that produced it and dropped for the other; tool-call ids are kept. Source-read (PI_INTEGRATION.md): other models' thinking blocks are dropped, ids rewritten per provider, errored turns omitted. A Hydrogen effort change busts its cache (flagged `effort_change`). Compaction is an extra summariser call, and `session_compact` sets every cache cold (`cache_reset: compaction`; `plugin/plugin.test.ts`). Verified live: after a switch from OpenRouter (Nemotron) to Gemini mid-turn Pi drops the foreign tool calls' thought signatures and Gemini answers 400; the plugin adds Google's documented placeholder to unsigned `functionCall` parts and nothing else (D28, `evidence/live-validation/t7-placeholder-probe/`). Google warns of possible degraded performance on those calls.
 
 ## Records, replay, controls (R7, R8)
 

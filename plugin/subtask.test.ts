@@ -171,9 +171,9 @@ test("depth is 1: a child (ROUTER_LEVEL=subtask) registers no subtask tool", () 
   assert.equal(setup({ env: { ROUTER_LEVEL: "subtask", ROUTER_PARENT_RUN_ID: "p", ROUTER_PARENT_SEQ: "3" } }).tools.subtask, undefined);
 });
 
-test("the plugin registers no handler that edits the request or the context", () => {
+test("the plugin registers no handler that edits the context; the only request handler is the compat shim (compat.test.ts)", () => {
   const names = setup().handlerNames();
-  for (const banned of ["before_provider_request", "context"]) assert.ok(!names.includes(banned), banned);
+  assert.ok(!names.includes("context"));
   assert.ok(names.includes("message_end"));
 });
 
