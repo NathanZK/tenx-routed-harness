@@ -35,9 +35,9 @@ Task `deepset-ai__haystack-10189`, config A (Hydrogen pinned, `pi` adapter, Harb
 
 Consequence: at 20 requests a day for Hydrogen, one SWE-rebench task (dozens of calls) cannot complete, so the tuning set, the held-out runs and every configuration that uses Hydrogen are **Blocked**. Recovery options are in [EVALUATION_RECOVERY.md](EVALUATION_RECOVERY.md).
 
-## Not validated live
+## Not validated live (in this validation; the later held-out runs are in [HELDOUT_REPORT.md](HELDOUT_REPORT.md))
 
-Compaction on a real provider (and `cacheRead` after one); the sub-task child process; interactive `/route` and `/route off`; the cache ttl on either provider; effort `high` and `off` on a task; configurations D, E, F and B (engine `score` included) on any task; the estimate error over a real session; step-down and signal-driven step-up (t9's step-up was the M1 floor); the live injection test.
+Compaction on a real provider (and `cacheRead` after one); the sub-task child process; interactive `/route` and `/route off`; the cache ttl on either provider; effort `high` and `off` on a task; configurations D, E, F and B (engine `score` included) on any task (B and D, as BEST, later ran on held-out tasks; see HELDOUT_REPORT.md); the estimate error over a real session; step-down and signal-driven step-up (t9's step-up was the M1 floor); the live injection test.
 
 ## What this changes in the documents
 

@@ -4,12 +4,13 @@
 
 What exists is a built, unit-tested and live-validated router for Pi. It sends easy work to a free cheap model and hard or sensitive work to the strong one. On free tiers, the held-out runs could not measure whether that saves money without losing passes:
 
-- 9 of the 15 required runs were attempted, and 8 ended on provider rate limits.
-- Pi 1.8.0 does not retry Gemini's per-minute 429 (#134).
+- 9 of the 15 required runs were attempted, and 8 ended on provider limits: 5 on daily free quotas, and 3 on Gemini per-minute limits that Pi 1.8.0 does not retry (#134).
 - 6 runs could not start, because every daily quota was exhausted.
-- The runs were made with code that changed after the held-out draw (#130).
+- The runs were made with code, and a BEST choice, that changed after the held-out draw. By the rubric's gate, they do not count as held-out results (#130).
 
-The next step is to rerun the matrix with enough quota, and with pacing or retry for Gemini's per-minute limit. That fix would be a new, re-frozen version, not this one.
+In 2 of the 5 cut-off BEST runs, routing cost **more** than the pinned-A estimate. Every routed run stepped up to the strong model at the same point (call 7, the engine's no-progress rule), so the routing did not adapt to the task.
+
+The next step is to rerun the matrix with enough daily quota (the binding limit) and with pacing or retry for Gemini's per-minute limit. That fix would be a new, re-frozen version, not this one.
 
 **Numbers to report (2 or 3, each with its interval from RESULTS.md; none is available yet):**
 1. **Pass rate:** 0 valid results for A and for BEST, and B 0/1 (task failure on `nesquena__hermes-webui-330_interface`). The paired difference cannot be computed (0 paired tasks). At n = 5, the smallest detectable drop is 96 points (RESULTS.md).

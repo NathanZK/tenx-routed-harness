@@ -114,7 +114,7 @@ missing `router.log`, failed requests shown as zeros, empty checker input (#105)
 
 Still open:
 
-- **Not tried:** automatic compaction on a real provider, a context-overflow retry, a Harbor run of the plugin with real keys, effort `high` and `off` on a task (the live runs used the default `medium`, and `--thinking low` unrouted).
+- **Not tried:** automatic compaction on a real provider, a context-overflow retry, effort `high` and `off` on a task (the live runs used the default `medium`, and `--thinking low` unrouted).
 - **M1 misses an edit** when the edited file is git-ignored, the directory is not a git repository (recorded as `git_error`), the file was already
   dirty at session start and the shell changes it, or tool calls were made after the last `route()` of a process that died.
 - **M2 and S2 do not fire** for failing tests that are piped (`| tail`), time out, or are started by `bash -c`, `sudo`, `env` or `docker`; a passing
@@ -126,7 +126,7 @@ Still open:
 
 ## Evaluation scope and results (12 December 2026)
 
-- **No result exists.** RESULTS.md is the generated template with 15 combinations "not run" until the owner runs them (RUNBOOK E). Nothing is estimated for a missing run.
+- **Held-out: 9 of 15 attempted, 1 valid result, 0 passes** (HELDOUT_REPORT.md). By the rubric's freeze gate, they do not count as held-out results. Tuning: none. Nothing is estimated for a missing run.
 - **Reduced run counts.** Held-out is five official tasks times A, B, BEST = 15 runs, one attempt each, not 20 tasks. With n = 5, no pass-rate claim is possible; the smallest detectable drop is near the whole range. Tuning runs are limited by the free quota (OpenRouter 50 requests per day) and may be below the brief's A x3 and best x3; the actual counts will be listed in TUNING_RESULTS.md.
 - **Pool changed after the predictions.** PREDICTIONS.md assumes Hydrogen plus Cloudflare GLM (D7); the pool is Hydrogen plus Nemotron 3 Ultra `:free` (D15). Predictions are frozen and not edited; FAILURES.md discloses it.
 - **Configurations not run:** C (needs a Jev account, D25); D and E are compared on tuning only; F is a tuning-only comparison, not held-out. All five held-out tasks are Python, dated 2026-04-12 to 2026-05-07 (`evidence/dataset/leaderboard-tasks.csv`), the same window as the tuning pool: tuning and held-out share the window, and only task IDs and repositories are excluded from tuning. So there is no language shift between tuning and held-out; the shared window means the tuning set is not a time-separated sample.
@@ -140,7 +140,7 @@ Still open:
 
 - **The tuning pilot was blocked by the Gemini free tier** (historical; for the held-out runs see "Held-out runs" below). The one Harbor pilot (config A, `deepset-ai__haystack-10189`, `runs/smoke/A/deepset-ai__haystack-10189/1/`) made 13 assistant messages in about 77 s of agent time (after about 8 minutes of environment setup), then Gemini returned 429: quota `GenerateRequestsPerDayPerProjectPerModel-FreeTier` = 20, retry after 76,612 s. Reward 0 is an infrastructure failure, not a result. Tuning, held-out and every configuration that uses Hydrogen cannot be run on this quota; At the time, B (OpenRouter `:free`, 50 requests per day) had not been run. Recovery plan: [EVALUATION_RECOVERY.md](EVALUATION_RECOVERY.md). PROTOCOL.md's "resume the next day" rule does not fit a 20-request day.
 - **Cross-provider thought-signature failure** (Gemini 400 after a mid-turn switch from Nemotron; t3, t5, t6); fixed by the D28 placeholder. It is the one request edit outside sub-tasks and may be judged a violation of the context-integrity rubric line (COMPLIANCE.md R5b). Its quality and cache effects are unmeasured. Gemini-to-Nemotron replay and tool-call id rewriting across providers are unverified.
-- **Not validated live:** compaction on a real provider; the sub-task child process; interactive `/route` and `/route off`; cache ttl; effort `high` and `off`; D, E, F and B on any task; step-down and signal-driven step-up (t9's step-up was the M1 floor); the estimate error over a real session; the live injection test.
+- **Not validated live:** compaction on a real provider; the sub-task child process; interactive `/route` and `/route off`; cache ttl; effort `high` and `off`; E (engine `score`) and F on any task; B and D (as BEST) did run on held-out tasks on 12 Dec, but only B produced a complete run (HELDOUT_REPORT.md); step-down and signal-driven step-up (t9's step-up was the M1 floor); the estimate error over a real session; the live injection test.
 - **Observed but not a plugin bug:** a Nemotron upstream 502 (t6) was retried by Pi and the session continued; Pi's `usage.output` includes reasoning (the plugin splits it).
 - **The frozen tag `w1-final-frozen` (b484207) was created after the draw and was local only when the held-out runs were made** (pushed unchanged at about 12:22 UTC, after them); plugin and policy changed on 12 December (D28). Whether the held-out runs count is the programme's decision (#130).
 
@@ -152,6 +152,15 @@ Still open:
   - The daily limits (20 for Hydrogen, 50 per OpenRouter account) are smaller than one task's calls.
 - **Validity of these runs as held-out results.** The runs used code changed after the draw. The frozen tag was created after the draw and was local only at run time (#130). Whether they count is the programme's decision.
 - **Two OpenRouter accounts.** Two accounts were used, swapped by the owner at 11:44 UTC; each run records its account. Two runs (BEST/4, BEST/5) were launched after Gemini's daily 429 had been confirmed.
+
+## Weaknesses seen in the held-out BEST traces (not fixed: the code is frozen)
+
+- **S4 step-up fires on exploration.** Every BEST run stepped up to Hydrogen at seq 7, once `turns_since_progress` reached 6 with no edit. Progress counts only a new edit or a test going from fail to pass, so reading code counts as no progress.
+- **Attribution.** When the engine already advises the strong tier, `decide()` records `deciding_rule: "ENGINE"` and `rules_fired: []`, even though `signals.active` holds `SU:S4`. The trace credits the engine, not the policy rule POLICY.md describes.
+- **Estimate drift.** The median call cost 1.26x its estimate, and 11 of 39 calls were assumed cache-warm but reported 0 cached tokens (`scripts/estimate_drift.py`, HELDOUT_REPORT.md §3).
+- **Logs not kept.** The plugin's `router.log` and Pi's stderr are not in the run dirs, so PREDICTIONS.md incident B could not be checked.
+- **`analyze.py` and errors.** `analyze.py` classes a run whose last assistant message is an error as an infrastructure failure, even if the verifier wrote reward 1 (PROTOCOL.md's rule). No held-out run had reward 1, so no result changed. A real pass that ends on a provider error would be discarded.
+- **`heldout_ledger.py` input.** It reads the gitignored `jobs/` directory. The committed source of the per-run figures is `runs/heldout/*/1/incident.json`.
 
 ## Sub-task routing (#107)
 

@@ -3,7 +3,8 @@
     python3 scripts/heldout_ledger.py [--account CFG/TASK=label ...]
 
 Status: completed (agent ended normally, verifier ran) -> pass/fail by reward; infra (last assistant stop is an error);
-quota (that error is a 429 daily/free-tier limit). Reference cost = Pi's own usage.cost.total at catalogue prices.
+quota (that error is a 429 daily/free-tier limit). Cost here is Pi's own usage.cost.total (Pi prices Nemotron :free at $0); the
+published-price reference cost is in runs/heldout/*/1/incident.json (scripts/heldout_incident.py). Reads the gitignored jobs/ dir.
 """
 import json
 import pathlib

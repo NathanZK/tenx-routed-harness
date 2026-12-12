@@ -40,6 +40,7 @@ Still open (disclosed, not fixed): KNOWN_GAPS.md "Router as built".
   - Gemini, 20 requests a day: BEST/3 to BEST/5.
   - OpenRouter `free-models-per-day`: B/2 on account 2, B/3 on account 1.
   - So A/2–5 and B/4–5 were not attempted.
+- **S4 step-up at call 7 in every BEST run.** The rules engine's no-progress advice moved each run to Hydrogen at seq 7, before any edit. The trace records it as `ENGINE` rather than policy rule `SU:S4` (KNOWN_GAPS.md). Not fixed.
 - **Upstream 502s from Nvidia, retried successfully** by Pi (4 in B/1). They did not end the run.
 - **Collector false positive.** `collect_run.py` refused A/1 and B/1, because the task repository contains a 10-character `sk-or-` placeholder. Those runs were collected through `scripts/collect_redacted.py`; the collector itself is unchanged.
 

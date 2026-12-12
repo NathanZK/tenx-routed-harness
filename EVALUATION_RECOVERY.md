@@ -48,7 +48,7 @@ consistent with the brief; running after it is a late submission and is for the 
 Two more rules matter for any later held-out run:
 - Final rubric: "After the draw: nothing in the plugin or the policy changes" and "Held-out runs dated before the
   draw, or a plugin or policy changed after the frozen tag, do not count as held-out results."
-- The held-out list (HELDOUT.md) arrived on 12 December about 00:50 UTC, before any frozen tag, and the plugin has
+- The held-out list (HELDOUT.md) was committed at 22:45 UTC on 11 December (git; HELDOUT.md's own note says about 00:50 UTC on 12 December), before any frozen tag, and the plugin has
   changed since (PRs #116 to #126 and D28 today). Whether held-out runs made with the current plugin can count is
   a question for the programme. We must disclose it either way.
 

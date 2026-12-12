@@ -49,3 +49,8 @@ Cache hit is the sum of cached input tokens over the sum of all input tokens. Pa
 
 **With n = 5 tasks no pass-rate claim is possible.** A difference in pass rate between configurations cannot be told from chance; the intervals above are shown for completeness, not as evidence of equality or of a drop.
 
+## Other required results
+
+- **Tuning-set table** (A and BEST at least 3x per tuning task, B, D, E once, F on 10): **not produced: no tuning run exists** (`runs/tuning/` is empty).
+- **Injection test on at least 5 tasks:** **not produced: no live injection run exists** (only the in-process `plugin/injection.test.ts`).
+

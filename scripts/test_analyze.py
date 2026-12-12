@@ -43,6 +43,7 @@ def test_mdd_monotone_and_n5_plain():
 def test_render_not_run_template_and_fixture_report(tmp_path):
     empty = analyze.render(tmp_path, "heldout", CFG, T, "Results", tmp_path / "o")
     assert empty.count("| not run |") == 15 and "no pass-rate claim is possible" in empty  # 12 cells + 3 per-config rows
+    assert "**not produced: no tuning run exists**" in empty and "**not produced: no live injection run exists**" in empty
     full = analyze.render(FIX, "heldout", CFG, T, "Results", tmp_path / "o")
     assert "infra failure: RuntimeError" in full and "runs/heldout/BEST/simulated__t1/1/result.json" in full
     assert "traces/heldout/BEST/simulated__t1/1.jsonl" in full and (tmp_path / "o/heldout.csv").exists()
